@@ -266,6 +266,16 @@ Must-fix before Phase 2:
 | P4 | iPad | Toolbar about 730 pt wide clips in Split View, Slide Over and iPadOS 26 windows; Back sits under the window controls | `DrawingToolbar.swift:11-56`, `DrawingScreen.swift:161-176` | Compact-width layout; respect the top safe area |
 | R1 | Both | Docs disagree with the code | `APP_REVIEW_NOTES.md:5` says "one display" and "no key events" | Rewrite after D5, D7 and D8 |
 
+P4 code was done 2026-11-11: `ViewThatFits` picks the full bar, a compact bar
+(colour and thickness behind one button that opens a popover), or two rows. The
+floating controls now respect the safe area; only the video, canvas and trackpad
+surfaces run edge to edge. Both apps build. Still to check on the iPad from build 2:
+Split View at 1/3 and 1/2, the popover, and Back clear of the status bar.
+
+TestFlight build 1 (2026-11-11) showed that TestFlight on the Mac installs the iPad
+build on Apple silicon unless that availability is turned off (2.C). Turn it off
+before external testing.
+
 M1–M3 were done 2026-10-10 as one component, the Mac's first-run experience.
 Pure policies in `Shared/Domain/Setup` are tested (91 tests). The Skeldri Setup
 window opens on first launch, from the popover, and when an iPad needs

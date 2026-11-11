@@ -173,7 +173,9 @@ struct DrawingScreen: View {
             .padding(.trailing, 14)
             .padding(.top, 14)
         }
-        .ignoresSafeArea(edges: .vertical)
+        // Only the video, canvas and trackpad surfaces run edge to edge; each
+        // ignores the safe area itself. The floating controls respect it, so Back
+        // stays clear of the status bar and of iPadOS window controls.
         // A different display or experience is a different canvas; carrying a
         // magnified region across would leave the user looking at a corner of
         // something they did not zoom into.
