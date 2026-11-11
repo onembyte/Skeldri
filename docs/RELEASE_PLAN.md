@@ -198,6 +198,12 @@ Config changes; script changes get a dry run.
       and 1.5 MB (iPad).
 - [ ] [C] Upload build 1.0 (1) with `./scripts/release.sh --build 1 --upload`.
       This needs the App Store Connect record from 0.E.
+      2026-11-11: the suite is green on Xcode 27.1 (27A9275): 104 tests, both
+      apps build, no warnings. The stale 2026-10-10 build 1, which still had
+      `network.client`, was deleted unuploaded. The rebuild archived, then the
+      export stopped at "PLA Update available": Apple's updated Program License
+      Agreement must be accepted by the Account Holder [F] before any signing or
+      upload. Before rerunning, delete the partial `.build/Release/1.0-1`.
 - [ ] [F] Wait for processing. Export compliance is answered by the plist key.
       Create an internal TestFlight group containing Franco, and fill in "What to
       Test".
