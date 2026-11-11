@@ -317,6 +317,13 @@ tests). Fixed while there: a race in `AfiNetworkServer` where a stop queued just
 before a start could cancel the new listener. The review notes (R1) still need
 to disclose the setting.
 
+**S3 was reverted on 2026-11-11.** TestFlight build 1 refused every iPad: in the
+sandbox, Network.framework sets up each accepted connection as an outgoing flow,
+and without `network.client` that fails (`NECP_CLIENT_ACTION_ADD_FLOW … Operation
+not permitted`). A sandboxed, development-signed build with the entitlement
+restored was confirmed on Franco's Mac and iPad. Both release scripts now require
+`network.client`.
+
 S2 and S3 were done 2026-10-10. Both listeners pass `name: nil`, so Bonjour uses
 the computer name without a blocking lookup. The Mac app now requests only App
 Sandbox + `network.server`, and both release scripts fail if `network.client`

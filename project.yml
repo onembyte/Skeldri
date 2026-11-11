@@ -39,7 +39,11 @@ targets:
       path: macOS/SkeldriMac.entitlements
       properties:
         com.apple.security.app-sandbox: true
-        # Server only: the Mac listens for iPads and never opens a connection out.
+        # Both are required even though the Mac only listens: in the sandbox,
+        # Network.framework sets up every accepted connection as an outgoing flow,
+        # which fails with "Operation not permitted" without network.client
+        # (TestFlight build 1, 2026-11-11). The app still opens no connection out.
+        com.apple.security.network.client: true
         com.apple.security.network.server: true
   SkeldriPad:
     type: application
