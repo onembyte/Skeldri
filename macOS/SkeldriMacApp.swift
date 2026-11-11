@@ -313,7 +313,11 @@ final class MacAppModel: ObservableObject {
     func requestInputPermission() {
         switch setupGuideState.pointerControl {
         case .none: return
-        case .openSettings: SystemSettingsLink.accessibility.open()
+        case .openSettings:
+            // Puts Skeldri in the Accessibility list if macOS lost or never made
+            // the entry; when it already exists this returns without a prompt.
+            input.requestPermission()
+            SystemSettingsLink.accessibility.open()
         case .request:
             hasRequestedPointerControl = true
             setup.hasRequestedPointerControl = true
@@ -323,7 +327,11 @@ final class MacAppModel: ObservableObject {
     func requestCapturePermission() {
         switch setupGuideState.screenRecording {
         case .none: return
-        case .openSettings: SystemSettingsLink.screenRecording.open()
+        case .openSettings:
+            // Without this, Skeldri can be missing from the Screen Recording list
+            // and the person has to add it by hand (TestFlight build 1).
+            _ = CGRequestScreenCaptureAccess()
+            SystemSettingsLink.screenRecording.open()
         case .request:
             hasRequestedScreenRecording = true
             setup.hasRequestedScreenRecording = true
