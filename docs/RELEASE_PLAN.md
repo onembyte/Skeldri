@@ -433,7 +433,8 @@ This needs the D4 contact and URLs early.
 
 ### 2.B Store listing
 
-- [ ] [C] Finalize `APP_STORE_METADATA.md`:
+- [x] [C] Finalize `APP_STORE_METADATA.md` (2026-12-02; the D3, D4, D6 and D8
+      lines are marked; all fields measured within their limits):
       - descriptions with no "securely" claim unless D6(b) shipped;
       - a mention of Read mode;
       - promo text;
