@@ -1,16 +1,17 @@
 import SwiftUI
 
-/// Compact, mutually exclusive Draw / Trackpad / Read navigation.
+/// Compact, mutually exclusive Draw / Trackpad / Read / Shortcuts navigation.
 /// Each segment owns its full hit target so touches cannot pass into the active
-/// canvas below it.
+/// canvas below it. Shortcuts appears only when the Mac supports it.
 struct ExperienceModeSelector: View {
-    @Binding var selection: SkeldriInputMode
+    let sections: [ExperienceSection]
+    @Binding var selection: ExperienceSection
 
     var body: some View {
         HStack(spacing: 4) {
-            segment(.drawing, symbol: "pencil.tip", label: "Draw")
-            segment(.trackpad, symbol: "hand.point.up.left", label: "Trackpad")
-            segment(.lecture, symbol: "book.closed", label: "Read")
+            ForEach(sections, id: \.self) { section in
+                segment(section, symbol: Self.symbol(for: section), label: Self.label(for: section))
+            }
         }
         .padding(5)
         .liquidGlassPanel(in: Capsule())
@@ -18,7 +19,25 @@ struct ExperienceModeSelector: View {
         .accessibilityLabel("Experience mode")
     }
 
-    private func segment(_ mode: SkeldriInputMode, symbol: String, label: String) -> some View {
+    private static func symbol(for section: ExperienceSection) -> String {
+        switch section {
+        case .draw: "pencil.tip"
+        case .trackpad: "hand.point.up.left"
+        case .read: "book.closed"
+        case .shortcuts: "square.grid.2x2"
+        }
+    }
+
+    private static func label(for section: ExperienceSection) -> String {
+        switch section {
+        case .draw: "Draw"
+        case .trackpad: "Trackpad"
+        case .read: "Read"
+        case .shortcuts: "Shortcuts"
+        }
+    }
+
+    private func segment(_ mode: ExperienceSection, symbol: String, label: String) -> some View {
         Button {
             selection = mode
         } label: {

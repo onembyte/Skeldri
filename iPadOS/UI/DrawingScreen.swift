@@ -158,6 +158,13 @@ struct DrawingScreen: View {
                 LectureScreen(model: model)
             }
 
+            // Over the canvas, so no touch on the Shortcuts screen can draw, and
+            // under Back and the section selector, which stay usable.
+            if model.showingShortcuts {
+                ShortcutsScreen(model: model)
+                    .transition(.opacity)
+            }
+
             GlassIconButton(accessibilityLabel: "Back to Mac selection", action: model.disconnect) {
                 Image(systemName: "chevron.left")
             }
@@ -165,9 +172,9 @@ struct DrawingScreen: View {
             .padding(.leading, 14)
             .padding(.top, 14)
 
-            ExperienceModeSelector(selection: Binding(
-                get: { model.inputMode },
-                set: model.setInputMode
+            ExperienceModeSelector(sections: model.availableSections, selection: Binding(
+                get: { model.section },
+                set: model.selectSection
             ))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.trailing, 14)

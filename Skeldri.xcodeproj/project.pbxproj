@@ -105,6 +105,7 @@
 		60EDAC78ABC72FA4CED464C1 /* DrawingToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DDB8E9602B4BD6AC7003A08 /* DrawingToolbar.swift */; };
 		61DE047D9B66C45403815B08 /* VideoFlowControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 402801EB066BC5180232032E /* VideoFlowControl.swift */; };
 		628EC62FBCCF5259B62FE236 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 36EDB74E53B1C6F06E75DB4F /* PrivacyInfo.xcprivacy */; };
+		62D1386BD71EBB428E60EED6 /* ShortcutsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27E06CFDAE403A6936ABB7EE /* ShortcutsScreen.swift */; };
 		63635772E9AF6255E6253616 /* MacAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1AEEC643556693DF528F9A7 /* MacAction.swift */; };
 		63BE3580976B29430BB676C2 /* VideoStreamingProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D288D258DCC647D17AB42BD /* VideoStreamingProfile.swift */; };
 		6426B776045D46D3CEEEEE3F /* CoordinateMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B9F2B9997C1490A872208CC /* CoordinateMapper.swift */; };
@@ -254,6 +255,7 @@
 		22AA25CF0D2D71CE57A616E8 /* ShortcutsMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsMessages.swift; sourceTree = "<group>"; };
 		22F1C67D0C266CE1924EF675 /* SetupGuideWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupGuideWindowController.swift; sourceTree = "<group>"; };
 		24352B182A6668FE4E454782 /* ShortcutsProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsProtocolTests.swift; sourceTree = "<group>"; };
+		27E06CFDAE403A6936ABB7EE /* ShortcutsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsScreen.swift; sourceTree = "<group>"; };
 		29916ED673328B380123775B /* SkeldriLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeldriLogger.swift; sourceTree = "<group>"; };
 		29B15461D56EC04B4F462617 /* ShortcutsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsPanel.swift; sourceTree = "<group>"; };
 		29DE6F21A4DF4DDC504AD850 /* Stroke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stroke.swift; sourceTree = "<group>"; };
@@ -649,6 +651,7 @@
 				4DDB8E9602B4BD6AC7003A08 /* DrawingToolbar.swift */,
 				7274D58B2879D4F2BF74F807 /* ExperienceModeSelector.swift */,
 				B4FC3678B953C0B5E6C6BD03 /* LiquidGlassStyle.swift */,
+				27E06CFDAE403A6936ABB7EE /* ShortcutsScreen.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -1091,6 +1094,7 @@
 				46798A41B96721524AB052FA /* ShortcutsPanel.swift in Sources */,
 				5ED2AA398A7951F20F42DFE2 /* ShortcutsPreferences.swift in Sources */,
 				209E9AFD963BDD5642DD070B /* ShortcutsRequestHandler.swift in Sources */,
+				62D1386BD71EBB428E60EED6 /* ShortcutsScreen.swift in Sources */,
 				2A0530976DF5F67CFBA5C7E4 /* SkeldriInputMode.swift in Sources */,
 				7D45FD2E32463E9A2C80098D /* SkeldriLogger.swift in Sources */,
 				0BC01F2512710469CD7A2464 /* SkeldriPadApp.swift in Sources */,

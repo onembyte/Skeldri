@@ -137,7 +137,14 @@ to Franco.
       plus "Open Shortcuts". Rendered off-screen in light, dark and empty states
       and checked; errors and symbol names come from `ShortcutsEditorCopy`
       (tested). 174 tests; both apps build.
-- [ ] iPad: Shortcuts mode, grid, Apps picker.
+- [x] iPad (2026-12-02): Shortcuts as a fourth section in the selector, shown
+      only with the Mac's `shortcuts` capability; it sets the Mac to Draw mode and
+      covers the canvas, under Back and the selector. The screen shows an Apps
+      tile and the owner's buttons in an adaptive grid, a turned-off state with
+      Try Again, an empty-list hint, and the status line; Apps opens a searchable
+      icon grid. Both apps build; 185 tests. **Not yet seen on a device or
+      simulator** (no simulator space, and the iPad runs TestFlight); check it
+      in the first TestFlight build from this branch, including Split View.
 - [ ] Update `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`,
       `PRIVACY_POLICY.md`, the in-app notice and the review notes.
 - [ ] TestFlight build from this branch for Franco [F says go before upload].

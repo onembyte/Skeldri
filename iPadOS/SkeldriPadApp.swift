@@ -45,6 +45,10 @@ final class iPadAppModel: ObservableObject {
     @Published var errorMessage: String?
     /// What the connected Mac announced it supports; features it lacks stay hidden.
     @Published private(set) var macCapabilities: Set<ProtocolCapability> = []
+    /// The Shortcuts screen's lists and status line.
+    @Published private(set) var shortcutsPanel = ShortcutsPanelState()
+    /// Shortcuts is an iPad-only screen over Draw mode, not a mode the Mac knows.
+    @Published private(set) var showingShortcuts = false
     @Published var showingError = false
     @Published var style = StrokeStyle.defaultPen
     @Published var mode: DrawingInteractionMode = .draw
@@ -122,6 +126,8 @@ final class iPadAppModel: ObservableObject {
                 self.inputMode = .drawing
                 self.endApprovalWait()
                 self.decoder.reset()
+                self.showingShortcuts = false
+                self.shortcutsPanel.apply(.reset)
             }
             if let error { self.errorMessage = error; self.showingError = true }
         } }
@@ -204,6 +210,49 @@ final class iPadAppModel: ObservableObject {
         lectureSession.apply(.leave)
         endApprovalWait()
         macCapabilities = []
+        showingShortcuts = false
+        shortcutsPanel.apply(.reset)
+    }
+
+    // MARK: Sections and Shortcuts
+
+    var section: ExperienceSection { showingShortcuts ? .shortcuts : ExperienceSection(inputMode) }
+    var availableSections: [ExperienceSection] { ExperienceSection.available(macCapabilities: macCapabilities) }
+
+    /// Shortcuts puts the Mac in Draw mode: that leaves Read, where the Mac
+    /// refuses actions, and Trackpad, whose touches the screen would hide.
+    func selectSection(_ section: ExperienceSection) {
+        if section == .shortcuts {
+            guard macCapabilities.contains(.shortcuts) else { return }
+            setInputMode(.drawing)
+            showingShortcuts = true
+            requestShortcuts()
+        } else {
+            showingShortcuts = false
+            setInputMode(section.wireMode)
+        }
+    }
+
+    func requestShortcuts() {
+        shortcutsPanel.apply(.requestedButtons)
+        network.send(.requestShortcuts)
+    }
+
+    func requestApps() {
+        shortcutsPanel.apply(.requestedApps)
+        network.send(.requestApps)
+    }
+
+    func runShortcut(_ button: ActionButton) {
+        let requestID = UUID()
+        shortcutsPanel.apply(.sent(requestID: requestID, label: button.title))
+        network.send(.runAction(id: button.id, requestID: requestID))
+    }
+
+    func openApp(_ app: AppListing) {
+        let requestID = UUID()
+        shortcutsPanel.apply(.sent(requestID: requestID, label: app.name))
+        network.send(.openApp(bundleID: app.bundleID, requestID: requestID))
     }
     func setInputMode(_ newMode: SkeldriInputMode) {
         guard newMode != inputMode else { return }
@@ -344,6 +393,11 @@ final class iPadAppModel: ObservableObject {
             lectureSession.apply(.sourceUnavailable(reason, generation: generation))
         case let .serverHello(_, _, capabilities):
             macCapabilities = capabilities
+        case let .shortcutsCatalog(buttons): shortcutsPanel.apply(.receivedButtons(buttons))
+        case let .shortcutsUnavailable(reason): shortcutsPanel.apply(.unavailable(reason))
+        case let .appsCatalog(apps): shortcutsPanel.apply(.receivedApps(apps))
+        case let .appIcons(icons): shortcutsPanel.apply(.receivedIcons(icons))
+        case let .actionResult(requestID, outcome): shortcutsPanel.apply(.result(requestID: requestID, outcome: outcome))
         case let .incompatibleVersion(expected, minimumVersion):
             SkeldriLogger.network.error("Mac speaks protocol \(expected); this iPad speaks \(ProtocolVersion.current)")
             let compatibility = ProtocolCompatibility.evaluate(
