@@ -339,7 +339,7 @@ Should-fix:
 
 | ID | App | Problem | Fix |
 |---|---|---|---|
-| S1 | Mac | Opaque full-bleed square icon looks wrong next to macOS rounded icons | Rebuild with the macOS template or Icon Composer |
+| S1 ✅ | Mac | Opaque full-bleed square icon looks wrong next to macOS rounded icons | 2026-12-02: `macOS/AppIcon.icon` (Icon Composer); the macOS 15 `.icns` was rendered and checked; see the macOS 26+ look in the next build |
 | S2 ✅ | Mac | `Host.current().localizedName` can stall the main thread at launch (`MacNetworkServer.swift:50`) | `NWListener.Service(name: nil)` |
 | S3 ↩︎ | Mac | `network.client` entitlement may be unnecessary | Reverted 2026-11-11: the sandboxed listener needs it (see above) |
 | S4 ✅ | iPad | Jargon errors such as "Incompatible protocol version", plus "Unknown error" (`SkeldriPadApp.swift:26,274`) | "Update Skeldri on both devices." |
