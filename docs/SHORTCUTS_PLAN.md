@@ -118,8 +118,19 @@ to Franco.
       Swift 6 compilation passes with strict concurrency and warnings as errors;
       all 167 shared tests pass. App/session wiring and runtime validation remain
       separate steps.
-- [ ] Mac wiring: route the four requests from `MacNetworkServer` to the
-      handler, reset it per session, persist the catalog and the toggle.
+- [x] Mac wiring (2026-12-02): `MacAppModel.apply` hands the four requests to
+      the handler; it resets on every approval and disconnect; `ShortcutsPreferences`
+      keeps the switch and the list; icons prewarm when the switch is on; the app
+      delegate routes `skeldri://` callbacks to the runner. Read mode refuses
+      `runAction` and `openApp` (`LectureInputPolicy`). 171 tests; both apps build.
+      Not yet run live: callback delivery through `application(_:open:)` and the
+      whole request path need the iPad screen and K4.
+- Note for the iPad step: the Shortcuts screen must not send a new
+  `SkeldriInputMode` case. A 1.0 Mac would read `inputMode(.shortcuts)` as a known
+  message with an unknown value, which is malformed, and drop the connection. The
+  iPad leaves Read mode first (so `runAction` is not refused) and otherwise keeps
+  the Mac in Draw mode while showing Shortcuts, and shows the section only when
+  the Mac announced the `shortcuts` capability.
 - [ ] Mac UI: "Allow Shortcuts from iPad" in the menu, and a window to add,
       order and remove actions.
 - [ ] iPad: Shortcuts mode, grid, Apps picker.

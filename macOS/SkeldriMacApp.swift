@@ -35,6 +35,11 @@ final class SkeldriMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         model.shutdown()
     }
+
+    /// Shortcuts reports the result of a run by opening a skeldri:// link.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { model.handleShortcutCallback(url) }
+    }
 }
 
 /// One outstanding iPad request for a reading source, awaiting the Mac owner's
@@ -80,6 +85,34 @@ final class MacAppModel: ObservableObject {
         }
     }
     private var legacyListening = false
+    /// The owner's switch for the iPad's Shortcuts section; off by default.
+    @Published var shortcutsEnabled = ShortcutsSection.enabledByDefault {
+        didSet {
+            shortcutsPreferences.enabled = shortcutsEnabled
+            if shortcutsEnabled { prewarmAppIcons() } else { iconPrewarm?.cancel() }
+        }
+    }
+    /// The actions the iPad may run, in the owner's order.
+    @Published private(set) var shortcutsCatalog = MacActionCatalog() {
+        didSet { shortcutsPreferences.catalog = shortcutsCatalog }
+    }
+    private let shortcutsPreferences = ShortcutsPreferences()
+    private let shortcutRunner = ShortcutsURLRunner()
+    private let appIconRenderer = CachedAppIconRenderer()
+    private var iconPrewarm: Task<Void, Never>?
+    private lazy var shortcutsHandler = ShortcutsRequestHandler(
+        // Read on every request, so the switch and the list apply at once.
+        settings: { [weak self] in
+            guard let self else { return ShortcutsSettings(enabled: false, catalog: MacActionCatalog()) }
+            return ShortcutsSettings(enabled: self.shortcutsEnabled, catalog: self.shortcutsCatalog)
+        },
+        ownBundleID: Bundle.main.bundleIdentifier ?? "",
+        runner: shortcutRunner,
+        apps: InstalledApplications(),
+        launcher: WorkspaceAppLauncher(),
+        icons: appIconRenderer,
+        send: { [weak self] packet in self?.server.sendControl(packet) }
+    )
     let drawingState = DrawingState()
     private let overlay = OverlayWindowController()
     private let server = MacNetworkServer()
@@ -108,6 +141,8 @@ final class MacAppModel: ObservableObject {
         hasRequestedScreenRecording = setup.hasRequestedScreenRecording
         hasRequestedPointerControl = setup.hasRequestedPointerControl
         allowsOlderIPads = setup.allowsOlderIPads
+        shortcutsEnabled = shortcutsPreferences.enabled
+        shortcutsCatalog = shortcutsPreferences.catalog
         server.onListenerStateChanged = { [weak self] ready, detail in
             Task { @MainActor in
                 guard let self else { return }
@@ -129,6 +164,7 @@ final class MacAppModel: ObservableObject {
                     // A Lecture source belongs to one authorized session and must
                     // never outlive it into the next connection.
                     self.endLectureSession()
+                    self.shortcutsHandler.reset()
                 }
                 self.updateAuthorizedConnectionState()
             }
@@ -146,6 +182,8 @@ final class MacAppModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.modernAuthorized = approved
+                // Every approval starts a session with nothing offered yet.
+                self.shortcutsHandler.reset()
                 self.updateAuthorizedConnectionState()
                 if approved {
                     self.publishDisplays()
@@ -238,6 +276,7 @@ final class MacAppModel: ObservableObject {
             return
         }
         reconcileLegacyListener()
+        if shortcutsEnabled { prewarmAppIcons() }
         if SetupGuidePresentation.presentsAtLaunch(completedRevision: setup.completedGuideRevision) {
             showSetupGuide()
         }
@@ -345,6 +384,7 @@ final class MacAppModel: ObservableObject {
         Task { await loadDisplaysIfPermitted() }
     }
     func shutdown() {
+        iconPrewarm?.cancel()
         input.reset()
         server.stop()
         afiServer.stop()
@@ -550,6 +590,9 @@ final class MacAppModel: ObservableObject {
     }
 
     private func apply(_ packet: ControlPacket) {
+        // The server forwards only approved, Read-mode-filtered packets; the
+        // handler still checks approval itself.
+        if shortcutsHandler.handle(packet, sessionApproved: modernAuthorized) { return }
         switch packet {
         case let .strokeBegin(id, style, point): drawingState.begin(id: id, style: style, point: point)
         case let .strokePoints(id, points): drawingState.append(id: id, points: points)
@@ -566,6 +609,31 @@ final class MacAppModel: ObservableObject {
         default: break
         }
         overlay.annotationView.strokes = drawingState.strokes
+    }
+
+    // MARK: Shortcuts
+
+    /// Adds an action the iPad may run; throws when the entry is invalid.
+    func addShortcut(title: String, symbol: String, shortcutName: String) throws {
+        try shortcutsCatalog.add(title: title, symbol: symbol, shortcutName: shortcutName)
+    }
+
+    func removeShortcut(id: UUID) { shortcutsCatalog.remove(id: id) }
+
+    func moveShortcut(id: UUID, to index: Int) { shortcutsCatalog.move(id: id, to: index) }
+
+    /// Routes Shortcuts' x-callback links to the run they belong to.
+    @discardableResult
+    func handleShortcutCallback(_ url: URL) -> Bool { shortcutRunner.handleCallback(url) }
+
+    /// Renders app icons in the background so the iPad's first Apps request
+    /// does not stall the menu.
+    private func prewarmAppIcons() {
+        iconPrewarm?.cancel()
+        let entries = AppCatalogPolicy.entries(from: InstalledApplications().candidates(),
+                                               excluding: Bundle.main.bundleIdentifier ?? "")
+        let renderer = appIconRenderer
+        iconPrewarm = Task { await renderer.prewarm(entries) }
     }
 
     /// Enumerates candidate sources and hands the choice to the Mac's owner. The

@@ -53,4 +53,14 @@ struct LectureInputPolicyTests {
             #expect(LectureInputPolicy.allows(packet, whileIn: .trackpad))
         }
     }
+
+    /// Reading must not drive the Mac, so Shortcuts actions wait until the iPad
+    /// leaves Read mode; asking for the lists is harmless.
+    @Test func readModeRefusesShortcutsActionsButNotTheirLists() {
+        #expect(!LectureInputPolicy.allows(.runAction(id: UUID(), requestID: UUID()), whileIn: .lecture))
+        #expect(!LectureInputPolicy.allows(.openApp(bundleID: "c", requestID: UUID()), whileIn: .lecture))
+        #expect(LectureInputPolicy.allows(.requestShortcuts, whileIn: .lecture))
+        #expect(LectureInputPolicy.allows(.requestApps, whileIn: .lecture))
+        #expect(LectureInputPolicy.allows(.runAction(id: UUID(), requestID: UUID()), whileIn: .drawing))
+    }
 }
