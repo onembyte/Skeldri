@@ -49,6 +49,10 @@ travel by name, and Afi continues rejecting these messages. Mac execution,
 the owner toggle, iPad presentation, and physical-device verification remain
 pending.
 
+The Foundation-only `ShortcutsRequestHandler` now handles catalogs, session offer
+checks, live settings, icon batches, and correlated execution outcomes through
+main-actor ports. The Mac adapters and application wiring remain pending.
+
 Verified 2026-12-02 after regenerating the project: `./scripts/test.sh` passes
 148 tests in 34 suites, and `./scripts/build.sh` builds both apps without
 warnings.

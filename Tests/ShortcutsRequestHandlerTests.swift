@@ -27,6 +27,10 @@ private final class FakeLauncher: AppLaunching {
     }
 }
 
+/// A reference the settings closure can read while the test flips it.
+@MainActor
+private final class Toggle { var enabled = true }
+
 @MainActor
 private final class FakeIcons: AppIconRendering {
     var sizes: [String: Int] = [:]
@@ -99,14 +103,14 @@ struct ShortcutsRequestHandlerTests {
     @Test func refusesEverythingWhenTurnedOffAfterTheCatalogWasSent() throws {
         let (catalog, action) = try catalog()
         var sent: [ControlPacket] = []
-        var enabled = true
+        let toggle = Toggle()
         let handler = ShortcutsRequestHandler(
-            settings: { ShortcutsSettings(enabled: enabled, catalog: catalog) },
+            settings: { ShortcutsSettings(enabled: toggle.enabled, catalog: catalog) },
             ownBundleID: "com.onembyte.skeldri",
             runner: runner, apps: apps, launcher: launcher, icons: icons, send: { sent.append($0) }
         )
         handler.handle(.requestShortcuts, sessionApproved: true)
-        enabled = false
+        toggle.enabled = false
         sent.removeAll()
         let request = UUID()
         handler.handle(.runAction(id: action.id, requestID: request), sessionApproved: true)
