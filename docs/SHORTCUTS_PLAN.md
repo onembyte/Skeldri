@@ -110,7 +110,16 @@ to Franco.
       capability; an iPad hides the section when the Mac lacks it.
 - [x] Domain types and policies, test first (2026-12-02, `a6b7b6c`; Codex gpt-6.1-sol).
 - [x] Protocol messages, test first (2026-12-02, `e09a842`, protocol 9; Codex gpt-6.1-sol).
-- [ ] Mac: runner, app catalog, launcher, menu toggle, action list.
+- [x] Mac request handling (2026-12-02): `ShortcutsRequestHandler` with four
+      ports; Codex gpt-6.1-sol, 158 tests.
+- [ ] Mac adapters: `ShortcutRunning` (x-callback URL, `skeldri://` scheme),
+      `InstalledAppsProviding` (K2 folders), `AppLaunching` (K3),
+      `AppIconRendering`, which must cache its PNGs: rendering 100+ icons on the
+      main actor at every request would stall the menu.
+- [ ] Mac wiring: route the four requests from `MacNetworkServer` to the
+      handler, reset it per session, persist the catalog and the toggle.
+- [ ] Mac UI: "Allow Shortcuts from iPad" in the menu, and a window to add,
+      order and remove actions.
 - [ ] iPad: Shortcuts mode, grid, Apps picker.
 - [ ] Update `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`,
       `PRIVACY_POLICY.md`, the in-app notice and the review notes.
