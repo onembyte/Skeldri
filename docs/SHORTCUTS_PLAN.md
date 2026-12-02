@@ -87,7 +87,24 @@ to Franco.
 - [x] **Gate S0 [F]** (2026-12-02): every recommendation accepted (A1a, A2,
       A3a, A4 off by default, A5a, A6b, A7a: ships in 1.1); the VPNs are Twingate
       and Forti; `AGENTS.md` widened on this branch.
-- [ ] K1–K4 spikes [C]; record results here. Franco runs K4 on his VPNs [F].
+- [x] K1–K3 spikes [C] (2026-12-02), in an ad-hoc signed app with Skeldri's
+      sandbox entitlements (`app-sandbox`, `network.client`, `network.server`):
+      - **K2 passes.** The sandbox lists `/Applications` (35 apps),
+        `/System/Applications` (47) and `/System/Applications/Utilities` (18),
+        and reads each bundle's identifier and name. `NSWorkspace.icon(forFile:)`
+        works but returns every size at once (74 MB as TIFF), so the Mac must
+        render one small PNG per app before sending it. `~/Applications` and other
+        locations are untested.
+      - **K3 passes.** `openApplication(at:configuration:)` opened Calculator,
+        with `activates = false` keeping it in the background.
+      - **K1 passes for the launch path.** `shortcuts://run-shortcut?name=…` is
+        handled by `com.apple.shortcuts`, which stayed in the background. The
+        test used a name that does not exist, so a real shortcut's behaviour is
+        part of K4. A plain URL reports nothing back; to tell the iPad whether
+        the action worked, use `shortcuts://x-callback-url/run-shortcut` with
+        `x-success`/`x-error`, which needs a `skeldri://` URL scheme on the Mac.
+- [ ] K4 [F]: Franco makes the two VPN shortcuts in Shortcuts (Set VPN →
+      Twingate on, Set VPN → VPN (Forti) on) and runs each by name.
 - [x] A6(b): protocol 8 negotiation, capabilities and tolerant decoding, done on
       `release/1.0` (`d96f178`). Shortcuts announces the `shortcuts`
       capability; an iPad hides the section when the Mac lacks it.
