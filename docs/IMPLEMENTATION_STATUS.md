@@ -40,4 +40,17 @@ transitions, and reconnect recovery are all unmeasured. Gate B's regression swee
 of existing Draw and Trackpad behavior after this change has also not been run.
 Both remain owner actions; see `docs/RECOVERY_AND_LECTURE_CHECKLIST.md`.
 
+Shortcuts shared protocol contracts are implemented for version 9, retaining
+version 8 as the minimum and announcing the `shortcuts` capability. Nine control
+messages cover catalogs, icons, action/app requests, unavailability, and correlated
+results. Button and app metadata, PNG data, and decoded failure messages are
+bounded; outgoing failures can be truncated and icons batched. Refusal reasons
+travel by name, and Afi continues rejecting these messages. Mac execution,
+the owner toggle, iPad presentation, and physical-device verification remain
+pending.
+
+Verified 2026-12-02 after regenerating the project: `./scripts/test.sh` passes
+148 tests in 34 suites, and `./scripts/build.sh` builds both apps without
+warnings.
+
 For free Apple accounts, `scripts/install-personal.sh` produces optimized Release builds, packages the Mac app, and refreshes the physical iPad installation. Its project-local Team/device configuration is ignored by Git. Apple still limits Personal Team provisioning to 7 days, so permanent native iPad distribution remains dependent on paid-program signing.

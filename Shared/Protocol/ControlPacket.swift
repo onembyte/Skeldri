@@ -26,6 +26,24 @@ enum ControlPacket: Codable, Sendable, Equatable {
     case lectureSourceSelected(LectureSourceDescriptor, generation: UUID)
     case lectureSourceUnavailable(reason: LectureSourceUnavailableReason, generation: UUID)
     case leaveLectureMode
+    /// The iPad requests the actions the Mac's owner allows it to run.
+    case requestShortcuts
+    /// The Mac supplies button metadata without exposing shortcut names.
+    case shortcutsCatalog(buttons: [ActionButton])
+    /// The Mac explains why the Shortcuts section is unavailable.
+    case shortcutsUnavailable(ShortcutsUnavailableReason)
+    /// The iPad requests an offered action with an identifier to correlate replies.
+    case runAction(id: UUID, requestID: UUID)
+    /// The iPad requests the applications the Mac allows it to open.
+    case requestApps
+    /// The Mac supplies application identifiers and names for the picker.
+    case appsCatalog([AppListing])
+    /// The Mac supplies icons separately to keep catalog messages small.
+    case appIcons([AppIcon])
+    /// The iPad requests an offered application with an identifier to correlate replies.
+    case openApp(bundleID: String, requestID: UUID)
+    /// The Mac reports progress or refusal for the iPad's matching request.
+    case actionResult(requestID: UUID, outcome: ActionOutcome)
     case strokeBegin(id: UUID, style: StrokeStyle, point: StrokePoint)
     case strokePoints(id: UUID, points: [StrokePoint])
     case strokeEnd(id: UUID)

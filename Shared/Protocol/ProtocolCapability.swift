@@ -12,7 +12,8 @@ struct ProtocolCapability: RawRepresentable, Hashable, Codable, Sendable {
     static let draw = ProtocolCapability(rawValue: "draw")
     static let trackpad = ProtocolCapability(rawValue: "trackpad")
     static let read = ProtocolCapability(rawValue: "read")
+    static let shortcuts = ProtocolCapability(rawValue: "shortcuts")
 
     /// Everything this build supports.
-    static let supported: Set<ProtocolCapability> = [.draw, .trackpad, .read]
+    static let supported: Set<ProtocolCapability> = [.draw, .trackpad, .read, .shortcuts]
 }

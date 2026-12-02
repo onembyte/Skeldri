@@ -7,7 +7,7 @@ enum ActionRequestPolicy {
         case refused(RefusalReason)
     }
 
-    enum RefusalReason: Equatable, Sendable {
+    enum RefusalReason: String, Codable, Equatable, Sendable {
         case featureOff
         case notApproved
         case unknownAction

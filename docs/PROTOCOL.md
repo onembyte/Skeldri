@@ -1,6 +1,6 @@
 # Wire Protocol
 
-Protocol version is `8`, and peers down to `8` are accepted (see Version negotiation). Every TCP message is framed as a 4-byte unsigned big-endian payload length, a 1-byte packet type, then payload bytes. The length includes the type byte. Receivers accept fragmented/coalesced reads and reject zero lengths or payloads above the channel limit (control: 1 MiB; video: 16 MiB).
+Protocol version is `9`, and peers down to `8` are accepted (see Version negotiation). Every TCP message is framed as a 4-byte unsigned big-endian payload length, a 1-byte packet type, then payload bytes. The length includes the type byte. Receivers accept fragmented/coalesced reads and reject zero lengths or payloads above the channel limit (control: 1 MiB; video: 16 MiB).
 
 Packet types: `1` JSON control packet, `2` video configuration JSON, `3` encoded H.264 access unit. Unknown types are rejected. A video-frame payload starts with a 4-byte big-endian JSON-header length, the `VideoFrameHeader` JSON, then the VideoToolbox AVCC access unit.
 
@@ -15,11 +15,23 @@ Before version 8 both ends required an identical version and dropped the connect
 - `hello` gains two optional fields: `minimumVersion`, the oldest peer version the sender still works with, and `capabilities`, the optional features it supports. A hello without them comes from a build before version 8 and is read as "exactly my version, no capabilities".
 - Each end runs `ProtocolCompatibility.evaluate`: a peer below the local minimum must update; if the local version is below the peer's minimum, this device must update; otherwise both speak the older of the two versions. The rule is the same on both ends, so they always agree.
 - On a mismatch the Mac answers `incompatibleVersion(expected:minimumVersion:)` with its own version and minimum and closes the connection. The iPad runs the same rule and tells the person which device to update.
-- After accepting a control hello the Mac sends `serverHello(version:minimumVersion:capabilities:)` before `authorizationRequired`, so the iPad knows what this Mac supports. Capabilities are open strings (`draw`, `trackpad`, `read` today); an unknown capability decodes without error.
+- After accepting a control hello the Mac sends `serverHello(version:minimumVersion:capabilities:)` before `authorizationRequired`, so the iPad knows what this Mac supports. Capabilities are open strings (`draw`, `trackpad`, `read`, `shortcuts` today); an unknown capability decodes without error.
 - A well-formed control message whose name this build does not know is logged and ignored instead of closing the connection (`ControlPacketDecoding`). A known message with fields that do not decode, a payload that is not a one-key JSON object, or a name longer than 64 characters is still malformed, and the Mac closes the connection. Packet types outside `1`–`3` are still rejected at the framing level.
 - The Bonjour TXT record adds `min`, the Mac's minimum, next to `protocol`, so an iPad can tell before connecting whether a Mac is too old.
 
 Raise `ProtocolVersion.current` for additive changes. Raise `minimumCompatible` only for a change older peers cannot survive. Every new feature should announce a capability, so a newer device can hide it when its peer lacks it.
+
+## Shortcuts messages (version 9)
+
+Version `9` adds the `shortcuts` capability while retaining compatibility with version `8`. The shared wire contracts are defined; Mac execution and iPad presentation are not yet connected. The feature must stay off until the Mac's owner enables it and operate only within an approved session, using action or application identifiers the Mac offered.
+
+- The iPad sends `requestShortcuts`; the Mac replies with `shortcutsCatalog(buttons:)` or `shortcutsUnavailable(.turnedOff)`. Buttons carry an action UUID, title, and SF Symbol, never the shortcut's name.
+- The iPad sends `requestApps`; the Mac supplies `appsCatalog([AppListing])` and separate `appIcons([AppIcon])` batches. Listings carry a bundle identifier and display name; icons match by bundle identifier.
+- The iPad sends `runAction(id:requestID:)` or `openApp(bundleID:requestID:)`. The Mac correlates progress and completion using `actionResult(requestID:outcome:)`.
+
+Decoding rejects blank button titles or symbols, titles longer than 40 characters, and symbols longer than 64 UTF-8 bytes. Application bundle identifiers must be non-empty and at most 255 UTF-8 bytes; listing names must be non-blank and at most 256 UTF-8 bytes. Each icon's PNG data is limited to 16 KiB. `AppIconBatching` greedily preserves order with a default 512 KiB budget for raw PNG bytes, leaving room for base64 and JSON within the 1 MiB control limit. An icon larger than a requested batch budget travels alone; empty batches are omitted.
+
+`ActionOutcome` preserves synthesized enum JSON: `{"started":{}}`, `{"succeeded":{}}`, `{"failed":{"message":"…"}}`, or `{"refused":{"_0":"featureOff"}}`. Refusals use the case names `featureOff`, `notApproved`, and `unknownAction`. The Mac's `failure(_:)` factory truncates failure text to 200 characters; decoding rejects longer messages. Skeldri Afi stays on its independent protocol `1` and cannot encode any Shortcuts packet.
 
 ## Lecture (Read) mode
 
