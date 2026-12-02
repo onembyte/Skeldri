@@ -33,6 +33,18 @@ Decoding rejects blank button titles or symbols, titles longer than 40 character
 
 `ActionOutcome` preserves synthesized enum JSON: `{"started":{}}`, `{"succeeded":{}}`, `{"failed":{"message":"…"}}`, or `{"refused":{"_0":"featureOff"}}`. Refusals use the case names `featureOff`, `notApproved`, and `unknownAction`. The Mac's `failure(_:)` factory truncates failure text to 200 characters; decoding rejects longer messages. Skeldri Afi stays on its independent protocol `1` and cannot encode any Shortcuts packet.
 
+The Mac adapter opens `shortcuts://x-callback-url/run-shortcut` with the local
+shortcut name and three nested callback URLs. Each callback uses
+`skeldri://shortcut-result?token=<uuid>&status=success|error|cancel`; query values
+escape reserved characters at each nesting level. Opening Shortcuts reports
+`started`; a matching pending token reports success or a bounded failure from
+`errorMessage`, with fixed fallback text for missing errors and cancellation.
+Malformed callbacks, unknown tokens, and replayed results are ignored. Pending
+reports older than five minutes are dropped whenever a new run starts. These
+are local app-to-app links; neither shortcut names nor callback tokens add fields
+to the LAN protocol. The URL scheme is registered, but callback delivery to the
+runner and application/session wiring remain pending.
+
 ## Lecture (Read) mode
 
 Version `7` adds a third, read-only experience alongside Draw and Trackpad. `inputMode` gains a `lecture` case, and four control messages carry its lifecycle: `requestLectureSourceSelection(requestID:)`, `lectureSourceSelected(_:generation:)`, `lectureSourceUnavailable(reason:generation:)`, and `leaveLectureMode`.

@@ -51,10 +51,20 @@ pending.
 
 The Foundation-only `ShortcutsRequestHandler` now handles catalogs, session offer
 checks, live settings, icon batches, and correlated execution outcomes through
-main-actor ports. The Mac adapters and application wiring remain pending.
+main-actor ports. The Mac adapters now implement x-callback shortcut runs,
+non-recursive discovery in the K2 folders, foreground application launching,
+and cached 64-pixel sRGB RGBA PNGs with cooperative prewarming. The shared URL
+helper validates results and escapes nested query values; the Mac plist
+registers `skeldri://`. Application wiring, callback delivery, and the owner's
+toggle remain pending. These adapters have not been exercised in a running
+sandboxed app; K4 and physical-device verification are still owner work.
 
 Verified 2026-12-02 after regenerating the project: `./scripts/test.sh` passes
 148 tests in 34 suites, and `./scripts/build.sh` builds both apps without
 warnings.
+
+Verified 2026-12-02 after regenerating the project: `./scripts/test.sh` passes
+167 tests in 36 suites, and `./scripts/build.sh` builds both apps without
+warnings. The adapters have not run in a live sandboxed app yet.
 
 For free Apple accounts, `scripts/install-personal.sh` produces optimized Release builds, packages the Mac app, and refreshes the physical iPad installation. Its project-local Team/device configuration is ignored by Git. Apple still limits Personal Team provisioning to 7 days, so permanent native iPad distribution remains dependent on paid-program signing.

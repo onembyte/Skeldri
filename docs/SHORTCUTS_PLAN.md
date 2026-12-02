@@ -112,10 +112,12 @@ to Franco.
 - [x] Protocol messages, test first (2026-12-02, `e09a842`, protocol 9; Codex gpt-6.1-sol).
 - [x] Mac request handling (2026-12-02): `ShortcutsRequestHandler` with four
       ports; Codex gpt-6.1-sol, 158 tests.
-- [ ] Mac adapters: `ShortcutRunning` (x-callback URL, `skeldri://` scheme),
+- [x] Mac adapters (2026-12-02): `ShortcutRunning` (x-callback URL, `skeldri://` scheme),
       `InstalledAppsProviding` (K2 folders), `AppLaunching` (K3),
-      `AppIconRendering`, which must cache its PNGs: rendering 100+ icons on the
-      main actor at every request would stall the menu.
+      `AppIconRendering` with PNG caching and cooperative prewarming. Direct
+      Swift 6 compilation passes with strict concurrency and warnings as errors;
+      all 167 shared tests pass. App/session wiring and runtime validation remain
+      separate steps.
 - [ ] Mac wiring: route the four requests from `MacNetworkServer` to the
       handler, reset it per session, persist the catalog and the toggle.
 - [ ] Mac UI: "Allow Shortcuts from iPad" in the menu, and a window to add,

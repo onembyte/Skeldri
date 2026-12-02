@@ -16,6 +16,19 @@ icon rendering. It reads settings for every request, retains only the latest
 offers for its session, sends app names before bounded icon batches, and forwards
 each correlated outcome. Resetting it clears both catalogs' offered identifiers.
 
+`macOS/Shortcuts` implements the four ports on the main actor without changing
+the composition root yet. `ShortcutsURLRunner` matches x-callback results to
+pending UUIDs and prunes abandoned reports after five minutes when another run
+starts. The Foundation-only `ShortcutCallbackURL` owns URL escaping and result
+validation. `InstalledApplications` scans only the K2 application folders;
+`WorkspaceAppLauncher` activates the local app selected from that catalog.
+`CachedAppIconRenderer` renders 64-pixel sRGB RGBA PNGs within the protocol's size
+limit and caches them by bundle ID, local URL, and content-modification date,
+including unavailable icons. Its asynchronous prewarm yields every four entries
+so preparing the catalog leaves time for the menu. AppKit completion handlers
+hop to the main actor before reporting outcomes. URL delivery, session wiring,
+and the owner's toggle remain separate work.
+
 The shipping bundle identifier is `com.onembyte.skeldri`, shared by the Mac and iPad apps so the App Store offers them as one record and one universal purchase. Development builds before 1.0 used `com.onembyte.skeldri.mac` and `com.onembyte.skeldri.ipad` (and, earlier still, `com.example.drawpad.*`). Because the identifier changed, 1.0 installs as a new app rather than replacing a development build: macOS treats the Mac app as a new subject for Screen Recording and pointer-control permission, and the Mac's stable Bonjour identity, kept in its `UserDefaults` domain, is generated afresh.
 
 The macOS target is a menu-bar-only application (`LSUIElement`). Its app delegate owns startup so Bonjour discovery begins when the process launches, independently of whether the menu-bar popover is open. Display enumeration waits for Screen Recording permission (`DisplayEnumerationPolicy`), because ScreenCaptureKit would otherwise raise the system prompt at launch.
