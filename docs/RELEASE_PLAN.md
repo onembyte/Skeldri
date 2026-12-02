@@ -324,11 +324,16 @@ not permitted`). A sandboxed, development-signed build with the entitlement
 restored was confirmed on Franco's Mac and iPad. Both release scripts now require
 `network.client`.
 
-S2 and S3 were done 2026-10-10. Both listeners pass `name: nil`, so Bonjour uses
-the computer name without a blocking lookup. The Mac app now requests only App
-Sandbox + `network.server`, and both release scripts fail if `network.client`
-returns. To verify in 1.C: the Mac is still discovered and accepts the iPad
-under the sandbox.
+S2 was done 2026-10-10: both listeners pass `name: nil`, so Bonjour uses the
+computer name without a blocking lookup (confirmed on TestFlight build 1: the
+Mac advertises as "Franco's MacBook Air"). S3 was done the same day and reverted
+on 2026-11-11, as described above.
+
+S6 was finished 2026-12-02. The launch screen uses `LaunchBackground`, the
+discovery screen's darkest gradient stop, so the first frame no longer flashes
+white. Every visible and spoken label now says "Color", matching the store's
+English (U.S.) language. To check on the iPad from the next build: no white frame
+at a cold launch.
 
 Should-fix:
 
@@ -336,10 +341,10 @@ Should-fix:
 |---|---|---|---|
 | S1 | Mac | Opaque full-bleed square icon looks wrong next to macOS rounded icons | Rebuild with the macOS template or Icon Composer |
 | S2 ✅ | Mac | `Host.current().localizedName` can stall the main thread at launch (`MacNetworkServer.swift:50`) | `NWListener.Service(name: nil)` |
-| S3 ✅ | Mac | `network.client` entitlement may be unnecessary | Remove it if Phase 1 shows the Mac never connects out |
+| S3 ↩︎ | Mac | `network.client` entitlement may be unnecessary | Reverted 2026-11-11: the sandboxed listener needs it (see above) |
 | S4 ✅ | iPad | Jargon errors such as "Incompatible protocol version", plus "Unknown error" (`SkeldriPadApp.swift:26,274`) | "Update Skeldri on both devices." |
 | S5 ✅ | iPad | Discovery is not refreshed when the app returns to the foreground (`SkeldriPadApp.swift:19-22`) | Refresh on `.active` |
-| S6 | iPad | White flash at launch; "Pull to refresh" text at about 2.5:1 contrast; "Colour" and "Color" both used | Set `UIColorName` on the launch screen; raise the contrast; use one spelling |
+| S6 ✅ | iPad | White flash at launch; "Pull to refresh" text at about 2.5:1 contrast; "Colour" and "Color" both used | Set `UIColorName` on the launch screen; raise the contrast; use one spelling |
 | S7 | iPad | Fixed font sizes ignore Dynamic Type | Do not claim Dynamic Type support in App Store Connect for 1.0 |
 
 ### 1.E Skeldri Afi USB install (D1)

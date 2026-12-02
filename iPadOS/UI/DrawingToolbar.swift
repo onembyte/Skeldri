@@ -67,7 +67,7 @@ struct DrawingToolbar: View {
             .labelsHidden()
             .frame(width: 38, height: 38)
             .onChange(of: model.color) { model.updateColor($1) }
-            .accessibilityLabel("Edit colour \(model.activeQuickColorIndex + 1)")
+            .accessibilityLabel("Edit color \(model.activeQuickColorIndex + 1)")
     }
 
     @ViewBuilder private var widthControl: some View {
@@ -114,7 +114,7 @@ struct DrawingToolbar: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Colour and thickness")
+        .accessibilityLabel("Color and thickness")
         .popover(isPresented: $showingStyle) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 8) {
@@ -148,7 +148,7 @@ struct DrawingToolbar: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Colour \(index + 1)")
+        .accessibilityLabel("Color \(index + 1)")
         .accessibilityValue(selected ? "Selected" : "Not selected")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
