@@ -1,13 +1,43 @@
 # Skeldri Privacy Policy
 
-Last updated: August 12, 2026
+Last updated: December 2, 2026
 
-Skeldri does not collect, retain, sell, or share personal data. It contains no advertising, analytics, telemetry, accounts, cloud backend, or third-party runtime SDKs.
+<!-- Before publishing: settle the [D6] paragraph and fill in the [D4] contact,
+then delete this comment and every bracketed marker. The in-app notice
+(Shared/UI/PrivacyNoticeView.swift) must keep saying the same things. -->
 
-When the user approves a connection, the Mac sends the selected display image directly to the approved iPad on the same local network. Drawing and trackpad commands travel directly between those devices. This content is processed transiently to provide the requested feature; Skeldri does not upload it to the developer or store it as a recording.
+Skeldri is a Mac app and an iPad app that work together on your own local network. It does not collect, keep, sell or share personal data. It has no accounts, servers, advertising, analytics, tracking or third-party code.
 
-Skeldri stores only local preferences such as the selected drawing tool and trackpad sensitivity. These preferences remain on the device and can be removed by deleting the app.
+## What travels between your devices
 
-The Mac requests Screen Recording access for mirroring and Accessibility access only when the user enables trackpad control. The iPad requests Local Network access for Bonjour discovery and device-to-device communication. Skeldri does not request camera, microphone, location, contacts, or photo-library access.
+Nothing is shared until you choose **Allow** on the Mac for a specific iPad. After that, and only while the session lasts:
 
-Questions about this policy should be sent through the private contact method provided on Skeldri's App Store product page. Before submission, the owner must publish this policy at a public HTTPS URL and insert the final support contact.
+- the Mac sends the iPad a live picture of the display you selected, or, in Read mode, of the one window or display you chose to share;
+- the iPad sends the Mac your drawing strokes and, only in Trackpad mode, pointer movements, clicks, scrolling and zoom.
+
+This content goes directly between the two devices on your local network. It never passes through the developer or any server, and Skeldri does not record it or save it to disk. Ending the session on the iPad stops it at once.
+
+[D6] The connection is encrypted with TLS 1.3, using a pairing code shown on your Mac.
+[D6] The connection is not encrypted, so use Skeldri on networks you trust, such as your home or office network.
+
+To be found by the iPad, the Mac announces itself on the local network with Bonjour while Skeldri is open. The announcement carries the Mac's computer name, the same name it uses for file sharing and AirDrop, and a random identifier that Skeldri creates on first launch so the iPad can tell two Macs with the same name apart. The identifier is not derived from your device or your identity, and it is never sent anywhere else.
+
+## Older iPads
+
+The **Allow older iPads** setting on the Mac is off by default. When you turn it on, the Mac also accepts Skeldri Afi, a companion app for iPads that cannot run current iPadOS. Afi sends and receives the same kinds of content under the same **Allow** step. It is not distributed through the App Store; owners install it over USB.
+
+## What stays on each device
+
+The apps store only their own settings: drawing colors, trackpad speed and sensitivity, whether older iPads are allowed, which setup steps you have completed, and the Mac's random network identifier described above. These settings stay on the device, and deleting the app removes them.
+
+## Permissions
+
+- **Screen Recording (Mac):** to show the selected display or window on your iPad.
+- **Accessibility (Mac, optional):** to move the pointer, click and scroll, only while Trackpad mode is in use.
+- **Local Network (Mac and iPad):** to find each other and connect directly.
+
+Skeldri never asks for your camera, microphone, location, contacts or photos, and never types text on your Mac.
+
+## Contact
+
+Questions about this policy: [D4 support contact].

@@ -420,7 +420,10 @@ This needs the D4 contact and URLs early.
 
 ### 2.A Public pages
 
-- [ ] [C] Update `PRIVACY_POLICY.md` to reflect the final behaviour:
+- [x] [C] Update `PRIVACY_POLICY.md` to reflect the final behaviour (2026-12-02;
+      the [D6] paragraph and the [D4] contact are marked to fill in; the in-app
+      notice now also covers Read mode, the D5 setting and the Mac's random
+      network identifier):
       - window capture in Read mode;
       - the D5 opt-in;
       - the D6 encryption statement;
