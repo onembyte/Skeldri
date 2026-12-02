@@ -35,8 +35,9 @@ struct ProtocolCompatibilityTests {
                 == .localTooOld)
     }
 
-    @Test func thisBuildIsTheFirstNegotiatingVersion() {
-        #expect(ProtocolVersion.current == 8)
+    /// 1.0 (protocol 8) is the oldest build later versions keep working with.
+    @Test func everyBuildStillAcceptsOnePointZero() {
+        #expect(ProtocolVersion.current >= 8)
         #expect(ProtocolVersion.minimumCompatible == 8)
         #expect(ProtocolVersion.minimumCompatible <= ProtocolVersion.current)
     }
@@ -115,7 +116,7 @@ struct ProtocolNegotiationMessageTests {
     }
 
     @Test func thisBuildAnnouncesItsFeatures() {
-        #expect(ProtocolCapability.supported == [.draw, .trackpad, .read])
+        #expect(ProtocolCapability.supported.isSuperset(of: [.draw, .trackpad, .read]))
     }
 }
 
