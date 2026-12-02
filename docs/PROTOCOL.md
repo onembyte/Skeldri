@@ -1,12 +1,25 @@
 # Wire Protocol
 
-Protocol version is `7`. Every TCP message is framed as a 4-byte unsigned big-endian payload length, a 1-byte packet type, then payload bytes. The length includes the type byte. Receivers accept fragmented/coalesced reads and reject zero lengths or payloads above the channel limit (control: 1 MiB; video: 16 MiB).
+Protocol version is `8`, and peers down to `8` are accepted (see Version negotiation). Every TCP message is framed as a 4-byte unsigned big-endian payload length, a 1-byte packet type, then payload bytes. The length includes the type byte. Receivers accept fragmented/coalesced reads and reject zero lengths or payloads above the channel limit (control: 1 MiB; video: 16 MiB).
 
 Packet types: `1` JSON control packet, `2` video configuration JSON, `3` encoded H.264 access unit. Unknown types are rejected. A video-frame payload starts with a 4-byte big-endian JSON-header length, the `VideoFrameHeader` JSON, then the VideoToolbox AVCC access unit.
 
 Two TCP connections are opened to the same Bonjour service. Each begins with a control `hello` declaring protocol version, `control` or `video` channel, and the same freshly generated session UUID. Incompatible versions and mismatched channel sessions are rejected. The Mac sends `authorizationRequired` and waits for a local Allow/Reject decision. No screen data is transmitted and no peer mutation is accepted before approval. The result is returned as `authorizationResult`; unanswered requests expire after 60 seconds. Control messages also include ping/pong, video acknowledgement/recovery requests, display state, drawing mutations, `inputMode`, and `trackpad` events.
 
 Trackpad events carry a monotonically increasing `UInt64` sequence and one of: relative move, pixel scroll, relative magnification, button transition, or reset. The Mac accepts them only while the peer has explicitly selected Trackpad mode, rejects duplicate/out-of-order sequences and non-finite values, clamps untrusted deltas, and releases all held buttons on reset, mode exit, or disconnect. Magnification is accumulated into standard Command-Plus/Minus application zoom steps because macOS does not expose a supported system-wide API for synthesizing native magnify events. Drawing and trackpad surfaces are mutually exclusive on iPad.
+
+## Version negotiation (version 8)
+
+Before version 8 both ends required an identical version and dropped the connection on any control message they could not decode, so every protocol change forced both apps to update together. Version 8, the 1.0 baseline, replaces that with negotiation.
+
+- `hello` gains two optional fields: `minimumVersion`, the oldest peer version the sender still works with, and `capabilities`, the optional features it supports. A hello without them comes from a build before version 8 and is read as "exactly my version, no capabilities".
+- Each end runs `ProtocolCompatibility.evaluate`: a peer below the local minimum must update; if the local version is below the peer's minimum, this device must update; otherwise both speak the older of the two versions. The rule is the same on both ends, so they always agree.
+- On a mismatch the Mac answers `incompatibleVersion(expected:minimumVersion:)` with its own version and minimum and closes the connection. The iPad runs the same rule and tells the person which device to update.
+- After accepting a control hello the Mac sends `serverHello(version:minimumVersion:capabilities:)` before `authorizationRequired`, so the iPad knows what this Mac supports. Capabilities are open strings (`draw`, `trackpad`, `read` today); an unknown capability decodes without error.
+- A well-formed control message whose name this build does not know is logged and ignored instead of closing the connection (`ControlPacketDecoding`). A known message with fields that do not decode, a payload that is not a one-key JSON object, or a name longer than 64 characters is still malformed, and the Mac closes the connection. Packet types outside `1`–`3` are still rejected at the framing level.
+- The Bonjour TXT record adds `min`, the Mac's minimum, next to `protocol`, so an iPad can tell before connecting whether a Mac is too old.
+
+Raise `ProtocolVersion.current` for additive changes. Raise `minimumCompatible` only for a change older peers cannot survive. Every new feature should announce a capability, so a newer device can hide it when its peer lacks it.
 
 ## Lecture (Read) mode
 

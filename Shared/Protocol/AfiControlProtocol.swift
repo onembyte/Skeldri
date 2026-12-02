@@ -72,7 +72,7 @@ enum AfiControlCodec {
     static func encode(_ packet: ControlPacket) throws -> Data {
         var object: [String: Any] = ["protocolVersion": AfiProtocol.version]
         switch packet {
-        case let .incompatibleVersion(expected): object.merge(["kind": "incompatibleVersion", "expected": expected]) { _, new in new }
+        case let .incompatibleVersion(expected, _): object.merge(["kind": "incompatibleVersion", "expected": expected]) { _, new in new }
         case let .pong(id, sentAt): object.merge(["kind": "pong", "id": id.uuidString, "sentAt": sentAt]) { _, new in new }
         case let .displays(displays): object.merge(["kind": "displays", "displays": try jsonObject(displays)]) { _, new in new }
         case let .display(display): object.merge(["kind": "display", "display": try jsonObject(display)]) { _, new in new }

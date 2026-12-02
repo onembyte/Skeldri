@@ -55,13 +55,21 @@ final class iPadNetworkClient: @unchecked Sendable {
                                   maximumPayload: maximum)
         peer.onPacket = { [weak self] packet in
             guard let self else { return }
-            if channel == .control, packet.type == .control, let message = try? JSONDecoder().decode(ControlPacket.self, from: packet.payload) { onControlPacket?(message) }
+            if channel == .control, packet.type == .control {
+                switch ControlPacketDecoding.decode(packet.payload) {
+                case let .packet(message): onControlPacket?(message)
+                // A newer Mac may send messages this iPad has never heard of.
+                case let .unknown(kind): SkeldriLogger.network.info("Ignored unknown control message \(kind, privacy: .public)")
+                case .malformed: SkeldriLogger.network.error("Ignored a malformed control message")
+                }
+            }
             if channel == .video { onVideoPacket?(packet) }
         }
         peer.onStopped = { [weak self] in self?.handleUnexpectedStop(generation: generation) }
         peer.start(queue: queue)
         let hello = ControlPacket.hello(version: ProtocolVersion.current, channel: channel, client: "iPad",
-                                        sessionID: sessionID)
+                                        sessionID: sessionID, minimumVersion: ProtocolVersion.minimumCompatible,
+                                        capabilities: ProtocolCapability.supported)
         if let payload = try? JSONEncoder().encode(hello) { peer.send(PacketFramer.frame(type: .control, payload: payload)) }
         return peer
     }

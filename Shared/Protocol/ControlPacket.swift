@@ -2,8 +2,16 @@ import Foundation
 
 /// Codable control-plane message. Explicit associated values keep mutations deterministic.
 enum ControlPacket: Codable, Sendable, Equatable {
-    case hello(version: Int, channel: ConnectionChannel, client: String, sessionID: UUID)
-    case incompatibleVersion(expected: Int)
+    /// `minimumVersion` and `capabilities` arrived in protocol 8; earlier
+    /// builds omit them, which `ProtocolCompatibility` reads as "exactly my
+    /// version" and an empty feature set.
+    case hello(version: Int, channel: ConnectionChannel, client: String, sessionID: UUID,
+               minimumVersion: Int? = nil, capabilities: Set<ProtocolCapability>? = nil)
+    /// The Mac's answer to a control-channel hello it accepted.
+    case serverHello(version: Int, minimumVersion: Int, capabilities: Set<ProtocolCapability>)
+    /// `expected` is the sender's version; with `minimumVersion` the receiver can
+    /// tell which device has to update.
+    case incompatibleVersion(expected: Int, minimumVersion: Int? = nil)
     case authorizationRequired
     case authorizationResult(approved: Bool)
     case ping(id: UUID, sentAt: Double)

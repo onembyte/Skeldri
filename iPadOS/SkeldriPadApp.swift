@@ -43,6 +43,8 @@ final class iPadAppModel: ObservableObject {
     @Published var awaitingMacApproval = false
     @Published private(set) var discovery = DiscoveryStatus()
     @Published var errorMessage: String?
+    /// What the connected Mac announced it supports; features it lacks stay hidden.
+    @Published private(set) var macCapabilities: Set<ProtocolCapability> = []
     @Published var showingError = false
     @Published var style = StrokeStyle.defaultPen
     @Published var mode: DrawingInteractionMode = .draw
@@ -201,6 +203,7 @@ final class iPadAppModel: ObservableObject {
         inputMode = .drawing
         lectureSession.apply(.leave)
         endApprovalWait()
+        macCapabilities = []
     }
     func setInputMode(_ newMode: SkeldriInputMode) {
         guard newMode != inputMode else { return }
@@ -339,9 +342,22 @@ final class iPadAppModel: ObservableObject {
             }
         case let .lectureSourceUnavailable(reason, generation):
             lectureSession.apply(.sourceUnavailable(reason, generation: generation))
-        case let .incompatibleVersion(expected):
-            SkeldriLogger.network.error("Mac expects protocol \(expected); this iPad speaks \(ProtocolVersion.current)")
-            errorMessage = "This Mac has a different version of Skeldri. Update Skeldri on both your Mac and iPad, then try again."
+        case let .serverHello(_, _, capabilities):
+            macCapabilities = capabilities
+        case let .incompatibleVersion(expected, minimumVersion):
+            SkeldriLogger.network.error("Mac speaks protocol \(expected); this iPad speaks \(ProtocolVersion.current)")
+            let compatibility = ProtocolCompatibility.evaluate(
+                localVersion: ProtocolVersion.current, localMinimum: ProtocolVersion.minimumCompatible,
+                peerVersion: expected, peerMinimum: minimumVersion
+            )
+            switch VersionMismatchAdvice(compatibility) {
+            case .updateOtherDevice?:
+                errorMessage = "This Mac has an older version of Skeldri. Update Skeldri on the Mac, then try again."
+            case .updateThisDevice?:
+                errorMessage = "This Mac has a newer version of Skeldri. Update Skeldri on this iPad, then try again."
+            case nil:
+                errorMessage = "Skeldri on this Mac and this iPad can't work together. Update both, then try again."
+            }
             showingError = true
         default: break
         }

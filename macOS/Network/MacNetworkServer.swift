@@ -29,6 +29,9 @@ final class MacNetworkServer: @unchecked Sendable {
     private var videoSendWindow = VideoSendWindow(maximumOutstandingFrames: 2)
     private var videoConfigurationGate = VideoConfigurationGate()
     private let serviceID: String
+    /// What the connected iPad announced it supports; empty for builds before
+    /// protocol 8.
+    private(set) var peerCapabilities: Set<ProtocolCapability> = []
 
     init(defaults: UserDefaults = .standard) {
         let key = "SkeldriBonjourServiceID"
@@ -45,7 +48,9 @@ final class MacNetworkServer: @unchecked Sendable {
         // Accepted connections inherit these, so a peer that disappears without
         // closing is eventually reaped instead of held as a live session.
         let listener = try NWListener(using: SkeldriTransport.tcpParameters())
-        let record = NWTXTRecord(["id": serviceID, "protocol": String(ProtocolVersion.current)])
+        // "min" lets a future iPad tell before connecting whether this Mac is too old for it.
+        let record = NWTXTRecord(["id": serviceID, "protocol": String(ProtocolVersion.current),
+                                  "min": String(ProtocolVersion.minimumCompatible)])
         listener.service = NWListener.Service(
             // nil lets Bonjour use the computer name. Host.current() resolved
             // every address synchronously and could stall the main thread at launch.
@@ -179,9 +184,31 @@ final class MacNetworkServer: @unchecked Sendable {
     }
 
     private func classifyOrHandle(peer: PeerConnection?, packet: FramedPacket) {
-        guard let peer, packet.type == .control, let message = try? JSONDecoder().decode(ControlPacket.self, from: packet.payload) else { peer?.cancel(); return }
-        if case let .hello(version, channel, _, sessionID) = message {
-            guard version == ProtocolVersion.current else { send(.incompatibleVersion(expected: ProtocolVersion.current), to: peer); peer.cancel(); return }
+        guard let peer, packet.type == .control else { peer?.cancel(); return }
+        let message: ControlPacket
+        switch ControlPacketDecoding.decode(packet.payload) {
+        case let .packet(decoded):
+            message = decoded
+        case let .unknown(kind):
+            // A newer iPad may send messages this Mac has never heard of.
+            // Ignoring them keeps the session; it changes nothing here.
+            SkeldriLogger.network.info("Ignored unknown control message \(kind, privacy: .public)")
+            return
+        case .malformed:
+            peer.cancel()
+            return
+        }
+        if case let .hello(version, channel, _, sessionID, minimumVersion, capabilities) = message {
+            let compatibility = ProtocolCompatibility.evaluate(
+                localVersion: ProtocolVersion.current, localMinimum: ProtocolVersion.minimumCompatible,
+                peerVersion: version, peerMinimum: minimumVersion
+            )
+            guard case .compatible = compatibility else {
+                send(.incompatibleVersion(expected: ProtocolVersion.current,
+                                          minimumVersion: ProtocolVersion.minimumCompatible), to: peer)
+                peer.cancel()
+                return
+            }
             switch channel {
             case .control:
                 control?.cancel()
@@ -203,7 +230,11 @@ final class MacNetworkServer: @unchecked Sendable {
                 pendingPeers.removeValue(forKey: ObjectIdentifier(peer))
                 SkeldriLogger.network.info("Control channel connected")
                 onConnectionChanged?(true)
+                peerCapabilities = capabilities ?? []
                 onControlPacket?(message)
+                send(.serverHello(version: ProtocolVersion.current,
+                                  minimumVersion: ProtocolVersion.minimumCompatible,
+                                  capabilities: ProtocolCapability.supported), to: peer)
                 send(.authorizationRequired, to: peer)
                 beginAuthorizationTimeout(for: sessionID)
             case .video:

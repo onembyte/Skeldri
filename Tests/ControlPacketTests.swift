@@ -9,8 +9,7 @@ struct ControlPacketTests {
         let values: [ControlPacket] = [.hello(version: ProtocolVersion.current, channel: .control, client: "iPad", sessionID: id), .authorizationRequired, .authorizationResult(approved: true), .ping(id:id, sentAt:1), .pong(id:id, sentAt:1), .videoAcknowledgement(streamID: id, sequence: 7, requiresKeyframe: false), .displays([display]), .display(display), .selectDisplay(id: display.id), .requestLectureSourceSelection(requestID: id), .lectureSourceSelected(lectureSource, generation: id), .lectureSourceUnavailable(reason: .closed, generation: id), .leaveLectureMode, .strokeBegin(id:id, style:.defaultPen, point:point), .strokePoints(id:id, points:[point]), .strokeEnd(id:id), .deleteStrokes(ids:[id]), .clear]
         for value in values { #expect(try JSONDecoder().decode(ControlPacket.self, from: JSONEncoder().encode(value)) == value) }
     }
-    @Test func lectureProtocolUsesVersionSevenAndRejectsUnboundedMetadata() throws {
-        #expect(ProtocolVersion.current == 7)
+    @Test func lectureProtocolRejectsUnboundedMetadata() throws {
         let source = LectureSourceDescriptor(id: 1, kind: .window, name: "Manual", width: 1200, height: 1600)
         var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(source)) as? [String: Any])
         object["name"] = String(repeating: "x", count: 300)

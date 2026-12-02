@@ -186,7 +186,7 @@ final class AfiNetworkServer: @unchecked Sendable {
             return
         }
 
-        if case let .hello(_, channel, _, sessionID) = message {
+        if case let .hello(_, channel, _, sessionID, _, _) = message {
             switch channel {
             case .control:
                 control?.cancel()
