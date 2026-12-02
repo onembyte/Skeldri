@@ -1,7 +1,7 @@
 # Shortcuts section: design and plan
 
-Status: design only, on branch `feature/shortcuts`. No code yet. Building starts
-after Franco's answers at Gate S0.
+Status: Gate S0 passed on 2026-12-02; design approved, no feature code yet. Branch
+`feature/shortcuts`, rebased on `release/1.0`. Ships in Skeldri 1.1.
 
 ## What Franco asked for (2026-12-02)
 
@@ -13,7 +13,7 @@ A section in Skeldri that makes the iPad a shortcut panel for the Mac:
 
 On his Mac, `scutil --nc list` shows two VPN configurations: **Twingate**
 (`com.twingate.macos`) and FortiClient's **VPN** (`com.fortinet.forticlient.macos.vpn`).
-They are assumed to be VPN 1 and VPN 2 until he confirms.
+Franco confirmed these are VPN 1 and VPN 2.
 
 ## The design in one paragraph
 
@@ -84,12 +84,13 @@ to Franco.
 
 ## Checklist
 
-- [ ] **Gate S0 [F]:** Franco answers A1–A7, confirms the two VPNs, and allows
-      widening `AGENTS.md`'s "remote input is limited to trackpad mode" rule to
-      "and the actions the Mac's owner allowed".
+- [x] **Gate S0 [F]** (2026-12-02): every recommendation accepted (A1a, A2,
+      A3a, A4 off by default, A5a, A6b, A7a: ships in 1.1); the VPNs are Twingate
+      and Forti; `AGENTS.md` widened on this branch.
 - [ ] K1–K4 spikes [C]; record results here. Franco runs K4 on his VPNs [F].
-- [ ] If A6(b): handshake capabilities and tolerant decoding, test first, on
-      `release/1.0` (it changes 1.0).
+- [x] A6(b): protocol 8 negotiation, capabilities and tolerant decoding, done on
+      `release/1.0` (`d96f178`). Shortcuts announces the `shortcuts`
+      capability; an iPad hides the section when the Mac lacks it.
 - [ ] Domain types and policies, test first.
 - [ ] Protocol messages and their framing tests.
 - [ ] Mac: runner, app catalog, launcher, menu toggle, action list.
