@@ -15,6 +15,9 @@ struct PrivacyNoticeView: View {
                 Section("Local connection") {
                     Text("After you approve a connection on the Mac, screen video, annotations, and optional pointer commands travel directly between your Mac and iPad on the same local network. Skeldri does not store or forward the screen stream. Older iPads can connect only if Allow older iPads is turned on in the Mac menu.")
                 }
+                Section("Shortcuts") {
+                    Text("Off until you turn on Allow Shortcuts from iPad on the Mac. Then the iPad receives your buttons' names and symbols and the names and icons of the Mac's apps, and can run only those buttons or open those apps. Shortcut names stay on the Mac.")
+                }
                 Section("On-device storage") {
                     Text("The apps store only local preferences, such as trackpad sensitivity, and a random identifier the Mac announces on the local network so the iPad can tell Macs apart. Removing the app removes them.")
                 }

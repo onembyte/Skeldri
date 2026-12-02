@@ -2,7 +2,7 @@
 
 The text between the rules goes into App Store Connect → App Review Information →
 Notes, for the Mac and the iPad versions of the same submission. App Store Connect
-allows 4,000 characters; this text is under 3,000 even with both [D6] lines.
+allows 4,000 characters; with the Shortcuts paragraph (1.1) this text is under 3,600 even with both [D6] lines.
 
 Before submitting, settle the marked lines:
 
@@ -42,6 +42,8 @@ Older iPads: "Allow older iPads" in the Mac menu is off by default. When turned 
 
 [D6] Network security: the connection between the Mac and the iPad is encrypted with TLS 1.3, keyed by a pairing code shown on the Mac.
 [D6] Network security: the connection is not encrypted, so Skeldri is meant for trusted home and office networks; every session still needs Allow on the Mac.
+
+Shortcuts (new in 1.1): "Allow Shortcuts from iPad" in the Mac menu is off by default. When on, the Mac's owner adds buttons in Edit Shortcuts…, each running a shortcut from Apple's Shortcuts app by name; the iPad shows those buttons and an Apps button listing the apps in the Mac's Applications folders. The iPad sends only the identifier of a button or app the Mac offered, never a name or a path. To test: make a simple shortcut (for example, Show Notification), add it as a button, choose Shortcuts on the iPad and tap it; tap Apps and open Calculator. Skeldri registers skeldri:// only to receive Shortcuts' success or error callbacks.
 
 Skeldri has no accounts, analytics, advertising, tracking, audio, cloud relay or recording. A demo video of the whole flow is attached.
 

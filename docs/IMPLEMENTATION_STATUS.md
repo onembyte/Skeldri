@@ -40,31 +40,17 @@ transitions, and reconnect recovery are all unmeasured. Gate B's regression swee
 of existing Draw and Trackpad behavior after this change has also not been run.
 Both remain owner actions; see `docs/RECOVERY_AND_LECTURE_CHECKLIST.md`.
 
-Shortcuts shared protocol contracts are implemented for version 9, retaining
-version 8 as the minimum and announcing the `shortcuts` capability. Nine control
-messages cover catalogs, icons, action/app requests, unavailability, and correlated
-results. Button and app metadata, PNG data, and decoded failure messages are
-bounded; outgoing failures can be truncated and icons batched. Refusal reasons
-travel by name, and Afi continues rejecting these messages. Mac execution,
-the owner toggle, iPad presentation, and physical-device verification remain
-pending.
-
-The Foundation-only `ShortcutsRequestHandler` now handles catalogs, session offer
-checks, live settings, icon batches, and correlated execution outcomes through
-main-actor ports. The Mac adapters now implement x-callback shortcut runs,
-non-recursive discovery in the K2 folders, foreground application launching,
-and cached 64-pixel sRGB RGBA PNGs with cooperative prewarming. The shared URL
-helper validates results and escapes nested query values; the Mac plist
-registers `skeldri://`. Application wiring, callback delivery, and the owner's
-toggle remain pending. These adapters have not been exercised in a running
-sandboxed app; K4 and physical-device verification are still owner work.
-
-Verified 2026-12-02 after regenerating the project: `./scripts/test.sh` passes
-148 tests in 34 suites, and `./scripts/build.sh` builds both apps without
-warnings.
-
-Verified 2026-12-02 after regenerating the project: `./scripts/test.sh` passes
-167 tests in 36 suites, and `./scripts/build.sh` builds both apps without
-warnings. The adapters have not run in a live sandboxed app yet.
+Shortcuts (Skeldri 1.1, branch `feature/shortcuts`) is built end to end and
+unverified on devices. Protocol 9 keeps 1.0 (protocol 8) as its minimum and adds
+the `shortcuts` capability and nine bounded control messages. The Mac keeps the
+owner's switch (off by default) and button list, answers requests through
+`ShortcutsRequestHandler`, runs shortcuts with Shortcuts' x-callback links
+(`skeldri://` callbacks), lists and opens apps from the four folders the sandbox
+can read, and caches 64-pixel icons. The Skeldri Shortcuts window edits the list.
+The iPad shows Shortcuts as a fourth section only when the Mac announces the
+capability, keeps the Mac in Draw mode, and reports each request's outcome.
+As of 2026-12-02, 185 tests pass and both apps build without warnings. Still
+open: K4 (Franco's VPN shortcuts), the first device run, and callback delivery
+in a live sandboxed app.
 
 For free Apple accounts, `scripts/install-personal.sh` produces optimized Release builds, packages the Mac app, and refreshes the physical iPad installation. Its project-local Team/device configuration is ignored by Git. Apple still limits Personal Team provisioning to 7 days, so permanent native iPad distribution remains dependent on paid-program signing.

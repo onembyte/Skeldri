@@ -26,9 +26,18 @@ To be found by the iPad, the Mac announces itself on the local network with Bonj
 
 The **Allow older iPads** setting on the Mac is off by default. When you turn it on, the Mac also accepts Skeldri Afi, a companion app for iPads that cannot run current iPadOS. Afi sends and receives the same kinds of content under the same **Allow** step. It is not distributed through the App Store; owners install it over USB.
 
+## Shortcuts
+
+**Allow Shortcuts from iPad** on the Mac is off by default. When you turn it on, an approved iPad can show buttons you created on the Mac and the apps in the Mac's Applications folders:
+
+- the Mac sends the iPad each button's name and symbol, and each app's name, identifier and a small icon;
+- the iPad sends which button or app you tapped, and the Mac sends back whether it worked.
+
+The names of your shortcuts never leave the Mac. The Mac runs them through Apple's Shortcuts app, which may ask for its own permissions the first time a shortcut does something new. The iPad can only run buttons you added and open apps from the list the Mac sent; it cannot name anything else.
+
 ## What stays on each device
 
-The apps store only their own settings: drawing colors, trackpad speed and sensitivity, whether older iPads are allowed, which setup steps you have completed, and the Mac's random network identifier described above. These settings stay on the device, and deleting the app removes them.
+The apps store only their own settings: drawing colors, trackpad speed and sensitivity, whether older iPads are allowed, which setup steps you have completed, the Shortcuts switch and your list of buttons, and the Mac's random network identifier described above. These settings stay on the device, and deleting the app removes them.
 
 ## Permissions
 
