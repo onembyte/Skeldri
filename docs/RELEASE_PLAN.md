@@ -264,7 +264,7 @@ Must-fix before Phase 2:
 | P2 ✅ | iPad | Empty list never says a Mac app is needed (Guideline 4.2 risk) | `DiscoveryView.swift:70-89` | "Open Skeldri on your Mac on the same Wi-Fi", plus troubleshooting after about 10 s |
 | P3 ✅ | iPad | "Awaiting approval" can hang forever, with no Cancel | `SkeldriPadApp.swift:124`, `DiscoveryView.swift:152` | Cancel button; client-side timeout; treat `.waiting` as a failure |
 | P4 | iPad | Toolbar about 730 pt wide clips in Split View, Slide Over and iPadOS 26 windows; Back sits under the window controls | `DrawingToolbar.swift:11-56`, `DrawingScreen.swift:161-176` | Compact-width layout; respect the top safe area |
-| R1 | Both | Docs disagree with the code | `APP_REVIEW_NOTES.md:5` says "one display" and "no key events" | Rewrite after D5, D7 and D8 |
+| R1 | Both | Docs disagree with the code | `APP_REVIEW_NOTES.md:5` says "one display" and "no key events" | Rewritten against the code 2026-12-02; the D6, D7 and D8 lines are marked to settle before submitting |
 
 P4 code was done 2026-11-11: `ViewThatFits` picks the full bar, a compact bar
 (colour and thickness behind one button that opens a popover), or two rows. The
