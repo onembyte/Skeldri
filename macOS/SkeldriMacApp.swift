@@ -26,9 +26,11 @@ struct SkeldriMacApp: App {
 final class SkeldriMacAppDelegate: NSObject, NSApplicationDelegate {
     let model = MacAppModel()
     private lazy var setupGuide = SetupGuideWindowController(model: model)
+    private lazy var shortcutsEditor = ShortcutsEditorWindowController(model: model)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.onSetupGuideRequested = { [weak self] in self?.setupGuide.show() }
+        model.onShortcutsEditorRequested = { [weak self] in self?.shortcutsEditor.show() }
         Task { await model.start() }
     }
 
@@ -75,6 +77,8 @@ final class MacAppModel: ObservableObject {
     @Published private(set) var hasRequestedPointerControl = false
     /// Opens the setup guide. Set by the composition root, which owns windows.
     var onSetupGuideRequested: (() -> Void)?
+    /// Opens the Shortcuts editor. Set by the composition root, which owns windows.
+    var onShortcutsEditorRequested: (() -> Void)?
     private let setup = SetupPreferences()
     private var isEnumeratingDisplays = false
     /// Lets iPads running Skeldri Afi connect; off by default.
@@ -619,6 +623,8 @@ final class MacAppModel: ObservableObject {
     }
 
     func removeShortcut(id: UUID) { shortcutsCatalog.remove(id: id) }
+
+    func showShortcutsEditor() { onShortcutsEditorRequested?() }
 
     func moveShortcut(id: UUID, to index: Int) { shortcutsCatalog.move(id: id, to: index) }
 

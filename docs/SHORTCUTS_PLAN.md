@@ -131,8 +131,12 @@ to Franco.
   iPad leaves Read mode first (so `runAction` is not refused) and otherwise keeps
   the Mac in Draw mode while showing Shortcuts, and shows the section only when
   the Mac announced the `shortcuts` capability.
-- [ ] Mac UI: "Allow Shortcuts from iPad" in the menu, and a window to add,
-      order and remove actions.
+- [x] Mac UI (2026-12-02): "Allow Shortcuts from iPad" in the menu with an
+      "Edit Shortcuts…" link, and a Skeldri Shortcuts window to switch the section,
+      add (name, shortcut name, symbol), reorder by dragging, and remove buttons,
+      plus "Open Shortcuts". Rendered off-screen in light, dark and empty states
+      and checked; errors and symbol names come from `ShortcutsEditorCopy`
+      (tested). 174 tests; both apps build.
 - [ ] iPad: Shortcuts mode, grid, Apps picker.
 - [ ] Update `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`,
       `PRIVACY_POLICY.md`, the in-app notice and the review notes.

@@ -11,6 +11,7 @@
 		01BFF9E375AFCF2831FD0C99 /* iPadNetworkClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F24883CDD41353EBC1304DC /* iPadNetworkClient.swift */; };
 		04CE61CACF5678A985A74A64 /* MacAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1AEEC643556693DF528F9A7 /* MacAction.swift */; };
 		05C8A099E76B39A5D90CDB43 /* DrawingTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8232CD785D3538ED944FC5 /* DrawingTool.swift */; };
+		07E869775B2E96B6A2C29E30 /* ShortcutsEditorCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D38ED802515FB215D83417 /* ShortcutsEditorCopyTests.swift */; };
 		07F49493F740721E0A123424 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 86553A4F09D4849FB27647AD /* Assets.xcassets */; };
 		09848B2350F3A99AB16E0815 /* DiscoveryStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DA66AEBF6563DA3D17548E4 /* DiscoveryStatus.swift */; };
 		0A02895D4A830C0682C084C3 /* LectureSessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B286B249947F7F58F7F1A6 /* LectureSessionState.swift */; };
@@ -27,6 +28,7 @@
 		1849DD7BE631F8F3DFF7C06B /* AfiControlProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09A6E38920EA714E06060FA /* AfiControlProtocolTests.swift */; };
 		185EB9A8B9EA96C3FE924D3A /* LectureSourceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF60E21B76F9934980605324 /* LectureSourceCatalog.swift */; };
 		18D3F22F5F005D05460025FE /* MacActionCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18B260C2E83615163DDC3148 /* MacActionCatalog.swift */; };
+		18FCFBD6B0626FB770006242 /* ShortcutsEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F304B10BB9A10C7ED2FC50E /* ShortcutsEditorView.swift */; };
 		1A51CC34A5CBAC8676F742CF /* SetupGuidePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D28241DC6FED9A1D1022C22 /* SetupGuidePresentation.swift */; };
 		1A66ACDC85B171C914A344D2 /* ControlPacketDecoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE19A4F2B473B2F6F7B80CC0 /* ControlPacketDecoding.swift */; };
 		1B353034AD90E23A3D897FAF /* DiscoveryStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4D5A7C633DA704533215F6 /* DiscoveryStatusTests.swift */; };
@@ -81,6 +83,7 @@
 		481EEFBAC02D0AD83CCBFC12 /* LegacyCompatibilityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AEE2081D8CB218528A80A07 /* LegacyCompatibilityPolicy.swift */; };
 		48518A03A67A8291FD8C053C /* ConnectionLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58CF51D5AEEF03156B4CFA68 /* ConnectionLifecycle.swift */; };
 		48E49DBC273E4DD4EBB58BB3 /* LectureSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 697A9C826C45C47BB193C597 /* LectureSource.swift */; };
+		4C47B8E3E1429EED6C950332 /* ShortcutsEditorCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A0EE9FD99073C2C24CE8D0 /* ShortcutsEditorCopy.swift */; };
 		4C760B9741B256AF34EA3CFB /* DisplaySidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7DF387FFE2ACF4755610478 /* DisplaySidebar.swift */; };
 		4C9156009243E84C52EB1D25 /* StrokeStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F37D20EC3516E923AB574CD /* StrokeStyle.swift */; };
 		4F155E9421D5A34FE997A5DD /* ApprovalWait.swift in Sources */ = {isa = PBXBuildFile; fileRef = 797301177AED399859C288F6 /* ApprovalWait.swift */; };
@@ -143,6 +146,7 @@
 		A05E4528FABAD630BA22B551 /* TrackpadEventTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 167F03E854CBCB3094A9A532 /* TrackpadEventTests.swift */; };
 		A17ABFC753988C0901A1BEA2 /* SetupPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F8B668BC022452A76F4B3F6 /* SetupPolicyTests.swift */; };
 		A1C2AC6F75DCE8288DF523AC /* CachedAppIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A80CE0A6B2ED6F5C710196A5 /* CachedAppIconRenderer.swift */; };
+		A1F0339679EECAAF0F35354F /* ShortcutsEditorWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E05FA941371E2D326CFE4EBC /* ShortcutsEditorWindowController.swift */; };
 		A2E12818130AC77AF4608585 /* DrawingViewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAE5A3EA3BE9C4A4A4B0B821 /* DrawingViewport.swift */; };
 		A44CFC9EA8FCDE17E6462534 /* SkeldriInputMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5843A62BDCB281B206DE66E1 /* SkeldriInputMode.swift */; };
 		A4698F85C345C3C2BB061E19 /* ShortcutsMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22AA25CF0D2D71CE57A616E8 /* ShortcutsMessages.swift */; };
@@ -218,11 +222,13 @@
 		F594359B9E0D67EDE30A8974 /* TrackpadEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7ADBF417D91D3B9E959B57D /* TrackpadEvent.swift */; };
 		F686673B77C25D2C8BC882C1 /* ShortcutsPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD011D5E0BD224CBD39A9ECD /* ShortcutsPreferences.swift */; };
 		F6E136F4C5B12F6EC68B3027 /* ShortcutsMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22AA25CF0D2D71CE57A616E8 /* ShortcutsMessages.swift */; };
+		F96D19910FA0C99C33E49C59 /* ShortcutsEditorCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A0EE9FD99073C2C24CE8D0 /* ShortcutsEditorCopy.swift */; };
 		FA49C45D91144A7A44795E8D /* DiscoveryIdentityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6164E7FE00120EA31732E97 /* DiscoveryIdentityTests.swift */; };
 		FBA7F13F245C63D6575728F7 /* AppCatalogPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F3CEE1800BD6B5FAE2FEBE /* AppCatalogPolicy.swift */; };
 		FCF9EFD7FA00E47E1DFD6421 /* ConnectionChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8C46E5AD5625719078712C1 /* ConnectionChannel.swift */; };
 		FE11E1A7B6A9F71BF92A7865 /* QuickColorPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A4EC9C41C2DC8CA715FE85 /* QuickColorPalette.swift */; };
 		FE473DD3F5F6EE12D41C688E /* DisplayEnumerationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36F327F9E3CC0C50F051B34 /* DisplayEnumerationPolicy.swift */; };
+		FED05DF3DCBB1086943CF11A /* ShortcutsEditorCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A0EE9FD99073C2C24CE8D0 /* ShortcutsEditorCopy.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -234,6 +240,7 @@
 		11B286B249947F7F58F7F1A6 /* LectureSessionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LectureSessionState.swift; sourceTree = "<group>"; };
 		1418E8D13EA7486D4E581B8E /* SystemSettingsLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemSettingsLink.swift; sourceTree = "<group>"; };
 		167F03E854CBCB3094A9A532 /* TrackpadEventTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadEventTests.swift; sourceTree = "<group>"; };
+		16A0EE9FD99073C2C24CE8D0 /* ShortcutsEditorCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsEditorCopy.swift; sourceTree = "<group>"; };
 		17138905D88DB558C1FBFC98 /* LectureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LectureScreen.swift; sourceTree = "<group>"; };
 		18B260C2E83615163DDC3148 /* MacActionCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacActionCatalog.swift; sourceTree = "<group>"; };
 		18B3AD795B95042A4A3AFF9A /* TrackpadCursorTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadCursorTrackerTests.swift; sourceTree = "<group>"; };
@@ -249,6 +256,7 @@
 		2DA66AEBF6563DA3D17548E4 /* DiscoveryStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryStatus.swift; sourceTree = "<group>"; };
 		2E828AA30ED59E7D8C585754 /* ControlPacketTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPacketTests.swift; sourceTree = "<group>"; };
 		2F24883CDD41353EBC1304DC /* iPadNetworkClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iPadNetworkClient.swift; sourceTree = "<group>"; };
+		2F304B10BB9A10C7ED2FC50E /* ShortcutsEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsEditorView.swift; sourceTree = "<group>"; };
 		2F37D20EC3516E923AB574CD /* StrokeStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrokeStyle.swift; sourceTree = "<group>"; };
 		35AD374CA2E084D8C3F30818 /* TrackpadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadView.swift; sourceTree = "<group>"; };
 		36EDB74E53B1C6F06E75DB4F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -313,6 +321,7 @@
 		AF0F9B458B8CD2F371977B5F /* ConnectionLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionLifecycleTests.swift; sourceTree = "<group>"; };
 		B06C637285D6B26A96F0F57C /* LectureNavigationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LectureNavigationPolicy.swift; sourceTree = "<group>"; };
 		B09A6E38920EA714E06060FA /* AfiControlProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AfiControlProtocolTests.swift; sourceTree = "<group>"; };
+		B3D38ED802515FB215D83417 /* ShortcutsEditorCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsEditorCopyTests.swift; sourceTree = "<group>"; };
 		B4FC3678B953C0B5E6C6BD03 /* LiquidGlassStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassStyle.swift; sourceTree = "<group>"; };
 		B7DF387FFE2ACF4755610478 /* DisplaySidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplaySidebar.swift; sourceTree = "<group>"; };
 		B98ED7A1D60B19B6CAF6922D /* ShortcutsRequestHandlerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsRequestHandlerTests.swift; sourceTree = "<group>"; };
@@ -334,6 +343,7 @@
 		D1FC36B12505D12EA56EC830 /* ShortcutCallbackURLTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutCallbackURLTests.swift; sourceTree = "<group>"; };
 		D9A5A6FBBD860F0F318138C0 /* VideoDisplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDisplayView.swift; sourceTree = "<group>"; };
 		DA61A00FD694A9DC350D1229 /* SkeldriMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeldriMacApp.swift; sourceTree = "<group>"; };
+		E05FA941371E2D326CFE4EBC /* ShortcutsEditorWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsEditorWindowController.swift; sourceTree = "<group>"; };
 		E39F023D46C6E2FD96938B98 /* MacAnnotationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAnnotationView.swift; sourceTree = "<group>"; };
 		E40E428C72F00486C2E340EE /* AfiNetworkServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AfiNetworkServer.swift; sourceTree = "<group>"; };
 		E5AEACF120D118B99DC35B70 /* DrawingScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingScreen.swift; sourceTree = "<group>"; };
@@ -375,6 +385,7 @@
 				3F8B668BC022452A76F4B3F6 /* SetupPolicyTests.swift */,
 				D1FC36B12505D12EA56EC830 /* ShortcutCallbackURLTests.swift */,
 				ED1CAE662A0686DB3BB7885A /* ShortcutsDomainTests.swift */,
+				B3D38ED802515FB215D83417 /* ShortcutsEditorCopyTests.swift */,
 				6B52593C4243AA790E2852B4 /* ShortcutsPreferencesTests.swift */,
 				24352B182A6668FE4E454782 /* ShortcutsProtocolTests.swift */,
 				B98ED7A1D60B19B6CAF6922D /* ShortcutsRequestHandlerTests.swift */,
@@ -509,6 +520,7 @@
 			isa = PBXGroup;
 			children = (
 				47B48F92E03609BF87F39CC7 /* PrivacyNoticeView.swift */,
+				16A0EE9FD99073C2C24CE8D0 /* ShortcutsEditorCopy.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -519,6 +531,7 @@
 				2295F11A64BF6417E9DABD91 /* ConnectionStatusView.swift */,
 				CF3D33E0471CEDBD0AB084B9 /* MacMainView.swift */,
 				FB6F68FF88D0C92EFFC450BB /* SetupGuideView.swift */,
+				2F304B10BB9A10C7ED2FC50E /* ShortcutsEditorView.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -708,6 +721,7 @@
 			children = (
 				A80CE0A6B2ED6F5C710196A5 /* CachedAppIconRenderer.swift */,
 				BD138964E1D7393D68B776EC /* InstalledApplications.swift */,
+				E05FA941371E2D326CFE4EBC /* ShortcutsEditorWindowController.swift */,
 				C7C8B89AECFB18C0DB640351 /* ShortcutsURLRunner.swift */,
 				9D127BED6CC66EE97872DC59 /* WorkspaceAppLauncher.swift */,
 			);
@@ -901,6 +915,9 @@
 				21C48001BA9F002DE7E5DD80 /* SetupGuideWindowController.swift in Sources */,
 				4220BB40C41617DF293AEBE4 /* SetupPreferences.swift in Sources */,
 				97F1DA366EF1B77E0FABE1B3 /* ShortcutCallbackURL.swift in Sources */,
+				FED05DF3DCBB1086943CF11A /* ShortcutsEditorCopy.swift in Sources */,
+				18FCFBD6B0626FB770006242 /* ShortcutsEditorView.swift in Sources */,
+				A1F0339679EECAAF0F35354F /* ShortcutsEditorWindowController.swift in Sources */,
 				F6E136F4C5B12F6EC68B3027 /* ShortcutsMessages.swift in Sources */,
 				F686673B77C25D2C8BC882C1 /* ShortcutsPreferences.swift in Sources */,
 				16F0F7ED2AAA86F015189847 /* ShortcutsRequestHandler.swift in Sources */,
@@ -980,6 +997,8 @@
 				BC43F48533D9848EB2009FFC /* ShortcutCallbackURL.swift in Sources */,
 				E41D324B71F286437F125E32 /* ShortcutCallbackURLTests.swift in Sources */,
 				E469A0F1219BF7637041BCED /* ShortcutsDomainTests.swift in Sources */,
+				F96D19910FA0C99C33E49C59 /* ShortcutsEditorCopy.swift in Sources */,
+				07E869775B2E96B6A2C29E30 /* ShortcutsEditorCopyTests.swift in Sources */,
 				A4698F85C345C3C2BB061E19 /* ShortcutsMessages.swift in Sources */,
 				AEC6709C07DD4C5BDDD48C3E /* ShortcutsPreferences.swift in Sources */,
 				9F8FE528E3943E8AE19CFE51 /* ShortcutsPreferencesTests.swift in Sources */,
@@ -1056,6 +1075,7 @@
 				BF70639B4ADE1798FE409B7C /* SessionAuthorizationPolicy.swift in Sources */,
 				1A51CC34A5CBAC8676F742CF /* SetupGuidePresentation.swift in Sources */,
 				2F35B29172CA16D3FD0AF4EF /* ShortcutCallbackURL.swift in Sources */,
+				4C47B8E3E1429EED6C950332 /* ShortcutsEditorCopy.swift in Sources */,
 				5015953B5E9F3384CF75494A /* ShortcutsMessages.swift in Sources */,
 				5ED2AA398A7951F20F42DFE2 /* ShortcutsPreferences.swift in Sources */,
 				209E9AFD963BDD5642DD070B /* ShortcutsRequestHandler.swift in Sources */,

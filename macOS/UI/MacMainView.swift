@@ -73,6 +73,18 @@ struct MacMainView: View {
             }
             .toggleStyle(.switch)
             .controlSize(.small)
+            // Off by default: an approved iPad can then run the owner's buttons
+            // and open apps, never anything the owner did not add.
+            Toggle(isOn: $model.shortcutsEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Allow Shortcuts from iPad")
+                    Button("Edit Shortcuts…") { model.showShortcutsEditor() }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                }
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
             HStack(spacing: 14) {
                 Button("Setup Guide") { model.showSetupGuide() }
                 Button("Privacy") { showingPrivacy = true }
