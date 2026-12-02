@@ -108,8 +108,8 @@ to Franco.
 - [x] A6(b): protocol 8 negotiation, capabilities and tolerant decoding, done on
       `release/1.0` (`d96f178`). Shortcuts announces the `shortcuts`
       capability; an iPad hides the section when the Mac lacks it.
-- [ ] Domain types and policies, test first.
-- [ ] Protocol messages and their framing tests.
+- [x] Domain types and policies, test first (2026-12-02, `a6b7b6c`; Codex gpt-6.1-sol).
+- [x] Protocol messages, test first (2026-12-02, `e09a842`, protocol 9; Codex gpt-6.1-sol).
 - [ ] Mac: runner, app catalog, launcher, menu toggle, action list.
 - [ ] iPad: Shortcuts mode, grid, Apps picker.
 - [ ] Update `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`,
