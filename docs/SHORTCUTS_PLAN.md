@@ -145,6 +145,7 @@ to Franco.
       icon grid. Both apps build; 185 tests. **Not yet seen on a device or
       simulator** (no simulator space, and the iPad runs TestFlight); check it
       in the first TestFlight build from this branch, including Split View.
-- [ ] Update `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`,
-      `PRIVACY_POLICY.md`, the in-app notice and the review notes.
+- [x] Docs (2026-12-02): `PROTOCOL.md` and `ARCHITECTURE.md` (with each step),
+      `IMPLEMENTATION_STATUS.md`, `PRIVACY_POLICY.md`, the in-app notice and the
+      review notes (3,591 of 4,000 characters).
 - [ ] TestFlight build from this branch for Franco [F says go before upload].
