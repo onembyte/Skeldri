@@ -6,7 +6,7 @@ This file creates nothing by itself. Limits are App Store Connect's; every count
 was measured on 2026-12-02.
 
 Lines marked **[D6]** depend on the transport decision, **[D8]** on whether Read
-mode ships in 1.0, **[D3]** on price and **[D4]** on where the pages are hosted.
+mode ships in 1.0 and **[D4]** on where the pages are hosted. The app is free (D3).
 Nothing here may say "secure" or "securely" unless D6(b) ships.
 
 ## App information (shared by both platforms)
@@ -86,7 +86,7 @@ Requires Skeldri for iPad, included with this purchase, on an iPad on the same n
 - Export compliance: `ITSAppUsesNonExemptEncryption = NO` is in both Info.plists.
   **[D6]** If TLS ships, answer the questions again; encryption provided by the
   operating system is normally exempt, but check before uploading.
-- Price and availability: **[D3]**.
+- Price: **free** (D3, 2026-12-02), all countries.
 - Pricing and Availability → turn **off** "Make this app available" for iPhone
   and iPad apps on Apple silicon Macs, and turn off visionOS. TestFlight build 1
   showed why: the Mac installed the iPad app instead of the Mac app.
