@@ -1,0 +1,99 @@
+# Shortcuts section: design and plan
+
+Status: design only, on branch `feature/shortcuts`. No code yet. Building starts
+after Franco's answers at Gate S0.
+
+## What Franco asked for (2026-12-02)
+
+A section in Skeldri that makes the iPad a shortcut panel for the Mac:
+
+- connect the MacBook to VPN 1 or VPN 2;
+- an **Apps** button that lists the Mac's apps, so he picks one and it opens;
+- room to add more actions later.
+
+On his Mac, `scutil --nc list` shows two VPN configurations: **Twingate**
+(`com.twingate.macos`) and FortiClient's **VPN** (`com.fortinet.forticlient.macos.vpn`).
+They are assumed to be VPN 1 and VPN 2 until he confirms.
+
+## The design in one paragraph
+
+A fourth iPad mode, **Shortcuts**, next to Draw, Trackpad and Read, shows a grid of
+buttons. Each button is an action that the Mac's owner set up on the Mac: either a
+shortcut from Apple's Shortcuts app (the VPN buttons run shortcuts that use the
+**Set VPN** action), or the built-in **Apps** button, which lists the Mac's
+applications and opens the one he taps. The Mac keeps the list. The iPad only ever
+sends "run action 3" or "open the app at row 12 of the list you sent me", never a
+command, a shortcut name or a path. The section is off until it is turned on in the
+Mac's menu, and it works only inside an approved session.
+
+## Decisions
+
+| # | Question | Options | Recommendation |
+|---|---|---|---|
+| A1 | How the Mac performs an action | **(a)** Run a shortcut from Apple's Shortcuts app, chosen on the Mac. **(b)** Build each action into Skeldri. | **(a)**. A sandboxed App Store app may only manage its own VPN configurations, so (b) cannot switch Twingate or Forti without leaving the App Store. With (a), a new button is a new shortcut, not a new Skeldri release, and Shortcuts holds the permissions, not Skeldri. |
+| A2 | The Apps button | Built into Skeldri: list the Mac's apps with icons; tap to open | Yes. Opening another app is allowed in the sandbox (`NSWorkspace.openApplication`). Whether the sandbox can list `/Applications` is spike K2. |
+| A3 | Who decides what the iPad may run | **(a)** The Mac holds an allowlist; the iPad sends only identifiers from the list the Mac sent. **(b)** The iPad sends names. | **(a)**. A hijacked or buggy iPad then cannot run anything the owner did not add. |
+| A4 | Default state | Off until turned on in the Mac menu ("Allow Shortcuts from iPad") | Off, like "Allow older iPads" (D5). |
+| A5 | Per-action confirmation on the Mac | **(a)** None; the session approval covers it, and the Mac shows a brief notice of what ran. **(b)** Confirm every action on the Mac. | **(a)**. (b) defeats a remote panel. The notice keeps it visible. |
+| A6 | Protocol versioning | **(a)** Bump to protocol 8; both apps must match, as today. **(b)** Before 1.0 ships, make the handshake tolerate newer peers: carry a list of capabilities in `hello`, and ignore well-formed messages of unknown type instead of dropping the connection. | **(b), and it is a 1.0 question.** Today the Mac accepts only protocol 7 exactly and disconnects on any message it cannot decode (`MacNetworkServer.swift:182-184`). Every later feature would force both apps to update together, and an iPad updated first could not connect. Changing this after 1.0 does not help the 1.0 Macs already installed. |
+| A7 | Release | **(a)** Skeldri 1.1, after 1.0. **(b)** Part of 1.0. | **(a)**. 1.0 review already weighs Screen Recording and Accessibility; a remote-action feature adds review questions and testing. Built on this branch, it can still reach Franco early through TestFlight. |
+
+D6 (encryption) matters more with this section: on plain TCP, someone on the same
+network who takes over an approved session could press these buttons. With A3 they
+can only press buttons the owner created, but they could still switch the VPN.
+
+## Feasibility spikes (before any feature code)
+
+Each spike is a throwaway, sandboxed, development-signed Mac build, as used for the
+2026-11-11 entitlement check.
+
+- **K1** `NSWorkspace.shared.open(shortcuts://run-shortcut?name=…)` runs a named
+  shortcut from the sandbox, and whether the Shortcuts app comes to the front.
+  Also try the x-callback form, to learn whether the shortcut succeeded.
+- **K2** Listing applications from the sandbox: reading `/Applications` and
+  `/System/Applications`, or a Spotlight query for application bundles; icons
+  through `NSWorkspace.icon(forFile:)`.
+- **K3** `NSWorkspace.openApplication(at:configuration:)` from the sandbox.
+- **K4** The Shortcuts **Set VPN** action connects and disconnects Twingate and
+  the Forti configuration. If Forti asks for a password or a code, that prompt
+  appears on the Mac.
+
+If K1 fails, A1(a) is not possible in the App Store build and the design comes back
+to Franco.
+
+## Architecture (Clean Architecture, per `docs/CLEAN_ARCHITECTURE.md`)
+
+- **Domain** (`Shared/Domain/Shortcuts`, pure and tested):
+  - `MacAction`: an identifier, title, SF Symbol and kind (`.shortcut(name)` or
+    `.openApp(bundleID)`).
+  - `MacActionCatalog`: the owner's list; generates identifiers, rejects
+    duplicates, keeps order.
+  - `ActionRequestPolicy`: allows a request only if the feature is on, the
+    session is approved, and the identifier is in the catalog the Mac last sent
+    to this session.
+  - `AppCatalogPolicy`: which application bundles are listed (for example,
+    skip background-only agents), sorted by name.
+- **Protocol** (`Shared/Protocol`): the catalog the Mac sends, the iPad's run and
+  open requests by identifier, and the result. Payload sizes are bounded, as
+  for the other messages; app icons are sent small, at most 64 pixels.
+- **Mac infrastructure**: `ShortcutRunner` (K1), `ApplicationCatalogProvider`
+  (K2), `ApplicationLauncher` (K3), the Mac menu toggle, and a settings list to
+  add, order and remove actions.
+- **iPad presentation**: `ShortcutsScreen` (grid) and `AppsPicker` (searchable
+  list with icons), plus the fourth mode in `ExperienceModeSelector`.
+
+## Checklist
+
+- [ ] **Gate S0 [F]:** Franco answers A1–A7, confirms the two VPNs, and allows
+      widening `AGENTS.md`'s "remote input is limited to trackpad mode" rule to
+      "and the actions the Mac's owner allowed".
+- [ ] K1–K4 spikes [C]; record results here. Franco runs K4 on his VPNs [F].
+- [ ] If A6(b): handshake capabilities and tolerant decoding, test first, on
+      `release/1.0` (it changes 1.0).
+- [ ] Domain types and policies, test first.
+- [ ] Protocol messages and their framing tests.
+- [ ] Mac: runner, app catalog, launcher, menu toggle, action list.
+- [ ] iPad: Shortcuts mode, grid, Apps picker.
+- [ ] Update `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`,
+      `PRIVACY_POLICY.md`, the in-app notice and the review notes.
+- [ ] TestFlight build from this branch for Franco [F says go before upload].
