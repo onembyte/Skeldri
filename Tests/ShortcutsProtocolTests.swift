@@ -69,6 +69,21 @@ struct ShortcutsProtocolTests {
         #expect(try decode(AppIcon.self, #"{"bundleID":"a","png":"\#(fine)"}"#).png.count == 10)
     }
 
+    /// The full-screen apps picker shows icons at `displayPoints`; drawn from
+    /// fewer than two pixels per point they look soft on a Retina iPad.
+    @Test func iconsAreRenderedSharpForTheFullScreenPicker() {
+        #expect(AppIcon.pixelSide >= 160)
+        #expect(AppIcon.displayPoints * 2 == AppIcon.pixelSide)
+    }
+
+    /// Measured on 2026-12-03 over the 101 apps on Franco's Mac at 160 px:
+    /// median 22 KB, largest 31 KB. The cap must not drop ordinary icons.
+    @Test func sizeCapKeepsOrdinaryLargeIcons() {
+        #expect(AppIcon.maximumPNGBytes >= 48 * 1024)
+        // The biggest allowed icon, base64-encoded, still fits one control message.
+        #expect(AppIcon.maximumPNGBytes * 4 / 3 < PacketFramer.controlLimit)
+    }
+
     /// A failure message comes from Shortcuts or macOS, so its length is not ours
     /// to promise; it is cut, not rejected, when the Mac creates it.
     @Test func failureMessagesAreBounded() throws {
