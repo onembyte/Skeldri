@@ -44,7 +44,14 @@ struct AppListing: Codable, Equatable, Sendable {
 
 /// Icons travel separately so application names can arrive before their images.
 struct AppIcon: Codable, Equatable, Sendable {
-    static let maximumPNGBytes = 16 * 1024
+    /// The Mac draws each icon this many pixels square.
+    static let pixelSide = 160
+    /// The iPad shows icons this many points square: two pixels per point,
+    /// sharp on a Retina screen.
+    static let displayPoints = pixelSide / 2
+    /// Over the 101 apps on a typical Mac at 160 px, the largest PNG measured
+    /// 31 KB (2026-12-03); an icon over this cap is left out, not sent.
+    static let maximumPNGBytes = 48 * 1024
 
     let bundleID: String
     let png: Data

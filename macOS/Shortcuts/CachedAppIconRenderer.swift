@@ -37,7 +37,7 @@ final class CachedAppIconRenderer: AppIconRendering {
         autoreleasepool {
             guard let bitmap = NSBitmapImageRep(
                 bitmapDataPlanes: nil,
-                pixelsWide: 64, pixelsHigh: 64,
+                pixelsWide: AppIcon.pixelSide, pixelsHigh: AppIcon.pixelSide,
                 bitsPerSample: 8, samplesPerPixel: 4,
                 hasAlpha: true, isPlanar: false,
                 colorSpaceName: .deviceRGB,
@@ -45,12 +45,13 @@ final class CachedAppIconRenderer: AppIconRendering {
             )?.retagging(with: .sRGB),
                   let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
 
-            bitmap.size = NSSize(width: 64, height: 64)
+            let side = CGFloat(AppIcon.pixelSide)
+            bitmap.size = NSSize(width: side, height: side)
             NSGraphicsContext.saveGraphicsState()
             defer { NSGraphicsContext.restoreGraphicsState() }
             NSGraphicsContext.current = context
             context.imageInterpolation = .high
-            let bounds = NSRect(x: 0, y: 0, width: 64, height: 64)
+            let bounds = NSRect(x: 0, y: 0, width: side, height: side)
             NSColor.clear.setFill()
             bounds.fill(using: .copy)
             NSWorkspace.shared.icon(forFile: url.path).draw(

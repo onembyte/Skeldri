@@ -35,7 +35,9 @@ struct ShortcutsScreen: View {
             .padding(.top, 76)
             .padding(.bottom, 24)
         }
-        .sheet(isPresented: $showingApps) { AppsPicker(model: model) }
+        // Full screen: a Mac has dozens of apps, and a card in the middle of
+        // the iPad showed only a few rows of small icons at a time.
+        .fullScreenCover(isPresented: $showingApps) { AppsPicker(model: model) }
     }
 
     @ViewBuilder private var content: some View {
@@ -106,56 +108,83 @@ struct ShortcutsScreen: View {
     }
 }
 
-/// Lists the Mac's apps with their icons; tapping one opens it on the Mac.
+/// Lists the Mac's apps with their icons, full screen; tapping one opens it on
+/// the Mac and returns to the Shortcuts section, where the status line reports
+/// the result.
 private struct AppsPicker: View {
     @ObservedObject var model: iPadAppModel
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
+    private static let iconSide = CGFloat(AppIcon.displayPoints)
+    private static let iconCorner = iconSide * 0.225
+
     var body: some View {
         NavigationStack {
-            Group {
-                switch model.shortcutsPanel.apps {
-                case .idle, .loading:
-                    ProgressView("Reading your Mac's apps…")
-                case .unavailable:
-                    Text(ShortcutsPanelState.turnedOffMessage)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                case let .loaded(apps):
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 16)], spacing: 18) {
-                            ForEach(filtered(apps), id: \.bundleID) { app in
-                                Button {
-                                    model.openApp(app)
-                                    dismiss()
-                                } label: {
-                                    VStack(spacing: 6) {
-                                        icon(for: app).frame(width: 56, height: 56)
-                                        Text(app.name)
-                                            .font(.caption)
-                                            .lineLimit(2)
-                                            .multilineTextAlignment(.center)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Open \(app.name) on the Mac")
-                            }
-                        }
-                        .padding()
+            content
+                .navigationTitle("Open an App on Your Mac")
+                .navigationBarTitleDisplayMode(.large)
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search apps")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") { dismiss() }
                     }
                 }
-            }
-            .navigationTitle("Open an App on Your Mac")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: "Search apps")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.shortcutsPanel.apps {
+        case .idle, .loading:
+            ProgressView("Reading your Mac's apps…")
+                .controlSize(.large)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .unavailable:
+            Text(ShortcutsPanelState.turnedOffMessage)
+                .font(.title3)
+                .multilineTextAlignment(.center)
+                .padding(32)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case let .loaded(apps):
+            let shown = filtered(apps)
+            ScrollView {
+                if shown.isEmpty {
+                    Text(query.isEmpty ? "Your Mac didn't list any apps." : "No app on your Mac matches \u{201C}\(query)\u{201D}.")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(32)
+                } else {
+                    // Columns grow to share the full width; nothing is boxed
+                    // into a narrow centre column.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.iconSide + 52), spacing: 20)], spacing: 28) {
+                        ForEach(shown, id: \.bundleID) { app in
+                            Button {
+                                model.openApp(app)
+                                dismiss()
+                            } label: {
+                                VStack(spacing: 10) {
+                                    icon(for: app).frame(width: Self.iconSide, height: Self.iconSide)
+                                    Text(app.name)
+                                        .font(.body)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.center)
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .padding(.vertical, 12)
+                                .padding(.horizontal, 6)
+                                .frame(maxWidth: .infinity)
+                                .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            }
+                            .buttonStyle(AppTileButtonStyle())
+                            .accessibilityLabel("Open \(app.name) on the Mac")
+                        }
+                    }
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 20)
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
         }
     }
 
@@ -165,15 +194,32 @@ private struct AppsPicker: View {
         return apps.filter { $0.name.localizedCaseInsensitiveContains(needle) }
     }
 
-    /// Icons arrive after the list, so a placeholder holds the place until then.
+    /// Icons arrive after the list, so the app's initial holds the place until then.
     @ViewBuilder private func icon(for app: AppListing) -> some View {
         if let data = model.shortcutsPanel.icons[app.bundleID], let image = UIImage(data: data) {
             Image(uiImage: image).resizable().interpolation(.high).accessibilityHidden(true)
         } else {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: Self.iconCorner, style: .continuous)
                 .fill(.quaternary)
-                .overlay { Image(systemName: "app").foregroundStyle(.secondary) }
+                .overlay {
+                    Text(app.name.prefix(1).uppercased())
+                        .font(.system(size: Self.iconSide * 0.42, weight: .medium, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
                 .accessibilityHidden(true)
         }
+    }
+}
+
+/// A soft highlight under the finger, so a tap visibly lands on one app.
+private struct AppTileButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.08 : 0))
+            )
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }

@@ -79,8 +79,8 @@ to Franco.
 - **Mac infrastructure**: `ShortcutRunner` (K1), `ApplicationCatalogProvider`
   (K2), `ApplicationLauncher` (K3), the Mac menu toggle, and a settings list to
   add, order and remove actions.
-- **iPad presentation**: `ShortcutsScreen` (grid) and `AppsPicker` (searchable
-  list with icons), plus the fourth mode in `ExperienceModeSelector`.
+- **iPad presentation**: `ShortcutsScreen` (grid) and `AppsPicker` (full-screen
+  searchable grid of 80-point icons, since 1.1 (3)), plus the fourth mode in `ExperienceModeSelector`.
 
 ## Checklist
 

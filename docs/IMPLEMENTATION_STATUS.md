@@ -46,7 +46,7 @@ the `shortcuts` capability and nine bounded control messages. The Mac keeps the
 owner's switch (off by default) and button list, answers requests through
 `ShortcutsRequestHandler`, runs shortcuts with Shortcuts' x-callback links
 (`skeldri://` callbacks), lists and opens apps from the four folders the sandbox
-can read, and caches 64-pixel icons. The Skeldri Shortcuts window edits the list.
+can read, and caches 160-pixel icons for the iPad's full-screen apps picker. The Skeldri Shortcuts window edits the list.
 The iPad shows Shortcuts as a fourth section only when the Mac announces the
 capability, keeps the Mac in Draw mode, and reports each request's outcome.
 As of 2026-12-02, 185 tests pass and both apps build without warnings. Still

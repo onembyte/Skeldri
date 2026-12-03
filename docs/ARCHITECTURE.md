@@ -22,8 +22,8 @@ pending UUIDs and prunes abandoned reports after five minutes when another run
 starts. The Foundation-only `ShortcutCallbackURL` owns URL escaping and result
 validation. `InstalledApplications` scans only the K2 application folders;
 `WorkspaceAppLauncher` activates the local app selected from that catalog.
-`CachedAppIconRenderer` renders 64-pixel sRGB RGBA PNGs within the protocol's size
-limit and caches them by bundle ID, local URL, and content-modification date,
+`CachedAppIconRenderer` renders 160-pixel sRGB RGBA PNGs (`AppIcon.pixelSide`, shown at
+80 points on the iPad) within the protocol's 48 KiB size limit and caches them by bundle ID, local URL, and content-modification date,
 including unavailable icons. Its asynchronous prewarm yields every four entries
 so preparing the catalog leaves time for the menu. AppKit completion handlers
 hop to the main actor before reporting outcomes. URL delivery, session wiring,
