@@ -22,6 +22,9 @@ final class iPadNetworkClient: @unchecked Sendable {
     private var video: PeerConnection?
     private var sessionID = UUID()
     private var connectionGenerations = ConnectionGenerationGate()
+    /// What the Mac has said on the current connection, so an unexpected end
+    /// can be explained. Touched only on `queue`.
+    private var endTracker = ConnectionEndTracker()
 
     func startBrowsing() {
         queue.async { [weak self] in self?.restartBrowser() }
@@ -34,6 +37,7 @@ final class iPadNetworkClient: @unchecked Sendable {
             guard let self else { return }
             disconnectCurrent(notify: false)
             let generation = connectionGenerations.begin()
+            endTracker.reset()
             sessionID = UUID()
             control = makeConnection(endpoint: endpoint, channel: .control, maximum: PacketFramer.controlLimit,
                                      sessionID: sessionID, generation: generation)
@@ -55,17 +59,27 @@ final class iPadNetworkClient: @unchecked Sendable {
                                   maximumPayload: maximum)
         peer.onPacket = { [weak self] packet in
             guard let self else { return }
-            if channel == .control, packet.type == .control {
+            if packet.type == .control {
                 switch ControlPacketDecoding.decode(packet.payload) {
-                case let .packet(message): onControlPacket?(message)
+                case let .packet(message):
+                    endTracker.received(message)
+                    // The video channel carries one control message: the Mac's
+                    // refusal of a version it cannot work with. It may close
+                    // before the control channel, so its reason counts too.
+                    if channel == .control { onControlPacket?(message) }
+                    else if case .incompatibleVersion = message { onControlPacket?(message) }
                 // A newer Mac may send messages this iPad has never heard of.
-                case let .unknown(kind): SkeldriLogger.network.info("Ignored unknown control message \(kind, privacy: .public)")
+                case let .unknown(kind):
+                    endTracker.receivedUnknownMessage()
+                    SkeldriLogger.network.info("Ignored unknown control message \(kind, privacy: .public)")
                 case .malformed: SkeldriLogger.network.error("Ignored a malformed control message")
                 }
             }
             if channel == .video { onVideoPacket?(packet) }
         }
-        peer.onStopped = { [weak self] in self?.handleUnexpectedStop(generation: generation) }
+        peer.onStopped = { [weak self] reason in
+            self?.handleUnexpectedStop(generation: generation, channel: channel, reason: reason)
+        }
         peer.start(queue: queue)
         let hello = ControlPacket.hello(version: ProtocolVersion.current, channel: channel, client: "iPad",
                                         sessionID: sessionID, minimumVersion: ProtocolVersion.minimumCompatible,
@@ -85,10 +99,14 @@ final class iPadNetworkClient: @unchecked Sendable {
         if notify { onStateChanged?(false, nil) }
     }
 
-    private func handleUnexpectedStop(generation: UInt64) {
+    private func handleUnexpectedStop(generation: UInt64, channel: ConnectionChannel, reason: PeerStop) {
         guard connectionGenerations.contains(generation) else { return }
+        let explanation = endTracker.explanation(for: reason)
+        SkeldriLogger.network.notice(
+            "\(String(describing: channel), privacy: .public) channel ended: \(String(describing: reason), privacy: .public), \(String(describing: explanation), privacy: .public)"
+        )
         disconnectCurrent(notify: false)
-        onStateChanged?(false, "Connection lost. Make sure both devices are on the same local network, then reconnect.")
+        onStateChanged?(false, explanation.message)
     }
 
     private func restartBrowser() {

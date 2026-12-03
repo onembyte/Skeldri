@@ -140,7 +140,7 @@ final class AfiNetworkServer: @unchecked Sendable {
         let identifier = ObjectIdentifier(peer)
         pendingPeers[identifier] = peer
         peer.onPacket = { [weak self, weak peer] packet in self?.classifyOrHandle(peer: peer, packet: packet) }
-        peer.onStopped = { [weak self, weak peer] in
+        peer.onStopped = { [weak self, weak peer] _ in
             guard let self, let peer else { return }
             pendingPeers.removeValue(forKey: ObjectIdentifier(peer))
             if control === peer {
@@ -177,9 +177,13 @@ final class AfiNetworkServer: @unchecked Sendable {
         let message: ControlPacket
         do { message = try AfiControlCodec.decode(packet.payload) }
         catch let AfiControlError.incompatibleVersion(version) {
-            send(.incompatibleVersion(expected: AfiProtocol.version), to: peer)
             SkeldriLogger.network.warning("Rejected Afi protocol version \(version)")
-            peer.cancel()
+            // Delivered before the connection closes, so the old app can say why.
+            if let data = try? AfiControlCodec.encode(.incompatibleVersion(expected: AfiProtocol.version)) {
+                peer.sendFinal(PacketFramer.frame(type: .control, payload: data))
+            } else {
+                peer.cancel()
+            }
             return
         } catch {
             peer.cancel()

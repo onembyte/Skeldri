@@ -100,9 +100,13 @@ final class MacNetworkServer: @unchecked Sendable {
             guard let self, let control, controlSessionID != nil else { return }
             authorizationGeneration += 1
             authorized = approved
-            send(.authorizationResult(approved: approved), to: control)
-            onAuthorizationChanged?(approved)
-            if !approved { disconnectCurrentClient() }
+            if approved {
+                send(.authorizationResult(approved: true), to: control)
+                onAuthorizationChanged?(true)
+            } else {
+                onAuthorizationChanged?(false)
+                disconnectCurrentClient(farewell: .authorizationResult(approved: false))
+            }
         }
     }
 
@@ -150,10 +154,11 @@ final class MacNetworkServer: @unchecked Sendable {
         let identifier = ObjectIdentifier(peer)
         pendingPeers[identifier] = peer
         peer.onPacket = { [weak self, weak peer] packet in self?.classifyOrHandle(peer: peer, packet: packet) }
-        peer.onStopped = { [weak self, weak peer] in
+        peer.onStopped = { [weak self, weak peer] reason in
             guard let self, let peer else { return }
             self.pendingPeers.removeValue(forKey: ObjectIdentifier(peer))
             if self.control === peer {
+                SkeldriLogger.network.notice("Control channel ended: \(String(describing: reason), privacy: .public)")
                 self.control = nil
                 self.authorized = false
                 self.controlSessionID = nil
@@ -204,9 +209,11 @@ final class MacNetworkServer: @unchecked Sendable {
                 peerVersion: version, peerMinimum: minimumVersion
             )
             guard case .compatible = compatibility else {
-                send(.incompatibleVersion(expected: ProtocolVersion.current,
-                                          minimumVersion: ProtocolVersion.minimumCompatible), to: peer)
-                peer.cancel()
+                SkeldriLogger.network.notice("Turned away an iPad speaking protocol \(version, privacy: .public)")
+                // The iPad must read why before the connection closes, or it
+                // can only guess at a network problem.
+                sendFinal(.incompatibleVersion(expected: ProtocolVersion.current,
+                                               minimumVersion: ProtocolVersion.minimumCompatible), to: peer)
                 return
             }
             switch channel {
@@ -290,18 +297,26 @@ final class MacNetworkServer: @unchecked Sendable {
         if let data = try? JSONEncoder().encode(packet) { peer.send(PacketFramer.frame(type: .control, payload: data)) }
     }
 
+    /// Sends `packet` as the peer's last message, then closes the connection
+    /// once the peer has read it. See `PeerConnection.sendFinal(_:)`.
+    private func sendFinal(_ packet: ControlPacket, to peer: PeerConnection) {
+        guard let data = try? JSONEncoder().encode(packet) else { peer.cancel(); return }
+        peer.sendFinal(PacketFramer.frame(type: .control, payload: data))
+    }
+
     private func beginAuthorizationTimeout(for sessionID: UUID) {
         authorizationGeneration += 1
         let generation = authorizationGeneration
         queue.asyncAfter(deadline: .now() + ApprovalWait.macDecisionTimeout) { [weak self] in
             guard let self, generation == authorizationGeneration,
                   controlSessionID == sessionID, !authorized else { return }
-            if let control { send(.authorizationResult(approved: false), to: control) }
-            disconnectCurrentClient()
+            disconnectCurrentClient(farewell: .authorizationResult(approved: false))
         }
     }
 
-    private func disconnectCurrentClient() {
+    /// Ends the current session. A `farewell` is delivered to the iPad before
+    /// its control connection closes, so it can say why.
+    private func disconnectCurrentClient(farewell: ControlPacket? = nil) {
         let hadControl = control != nil
         let hadVideo = video != nil
         let oldControl = control
@@ -317,7 +332,7 @@ final class MacNetworkServer: @unchecked Sendable {
             videoSendWindow.reset()
             videoConfigurationGate.reset()
         }
-        oldControl?.cancel()
+        if let oldControl, let farewell { sendFinal(farewell, to: oldControl) } else { oldControl?.cancel() }
         oldVideo?.cancel()
         onInputModeChanged?(.drawing)
         if hadControl {
