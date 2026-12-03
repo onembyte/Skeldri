@@ -305,6 +305,14 @@ Still to do here:
 - Check the denied state on a real iPad.
 - Once the App Store ID exists, link "Get it from the Mac App Store".
 
+**Disk check (2026-12-02):** 4.1 GB free; the iPad simulator needs about 24 GB
+(`simrt`: the 8 GB image plus a 16 GB margin). The developer caches are already
+empty. The largest items are Fusion 360's install (13 GB, in use), Homebrew in
+`/opt` (9.4 GB), a staged macOS update (local snapshot `MSUPrepareUpdate`) and
+`~/.cache/kolk-vendor-recovery` (4.2 GB, another project's). The update and that
+cache are Franco's to decide. Screenshots go to the NAS folder
+`/Volumes/MacBook/Skeldri Screenshots` (created 2026-12-02).
+
 **Disk GATE (2026-10-10):** a first simulator boot used about 5 GB and left the
 Mac with 0.37 GB free; deleting the device recovered it. Before more simulator
 work, or the Phase 2 screenshots, Franco frees about 8 GB. Keep only the iOS

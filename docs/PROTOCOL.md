@@ -14,7 +14,7 @@ Before version 8 both ends required an identical version and dropped the connect
 
 - `hello` gains two optional fields: `minimumVersion`, the oldest peer version the sender still works with, and `capabilities`, the optional features it supports. A hello without them comes from a build before version 8 and is read as "exactly my version, no capabilities".
 - Each end runs `ProtocolCompatibility.evaluate`: a peer below the local minimum must update; if the local version is below the peer's minimum, this device must update; otherwise both speak the older of the two versions. The rule is the same on both ends, so they always agree.
-- On a mismatch the Mac answers `incompatibleVersion(expected:minimumVersion:)` with its own version and minimum and closes the connection. The iPad runs the same rule and tells the person which device to update.
+- On a mismatch the Mac answers `incompatibleVersion(expected:minimumVersion:)` with its own version and minimum and closes the connection once the iPad has read it (see below). The iPad runs the same rule and tells the person which device to update.
 - After accepting a control hello the Mac sends `serverHello(version:minimumVersion:capabilities:)` before `authorizationRequired`, so the iPad knows what this Mac supports. Capabilities are open strings (`draw`, `trackpad`, `read`, `shortcuts` today); an unknown capability decodes without error.
 - A well-formed control message whose name this build does not know is logged and ignored instead of closing the connection (`ControlPacketDecoding`). A known message with fields that do not decode, a payload that is not a one-key JSON object, or a name longer than 64 characters is still malformed, and the Mac closes the connection. Packet types outside `1`–`3` are still rejected at the framing level.
 - The Bonjour TXT record adds `min`, the Mac's minimum, next to `protocol`, so an iPad can tell before connecting whether a Mac is too old.
@@ -44,6 +44,17 @@ reports older than five minutes are dropped whenever a new run starts. These
 are local app-to-app links; neither shortcut names nor callback tokens add fields
 to the LAN protocol. The URL scheme is registered, but callback delivery to the
 runner and application/session wiring remain pending.
+
+## Ending a connection with a reason
+
+When the Mac ends a connection for a reason, its last message states that reason: `incompatibleVersion` for a version it cannot work with, or `authorizationResult(approved: false)` when its owner declines or nobody answers in time. It sends that message with `PeerConnection.sendFinal`, which closes the write side after the data, ignores anything more the iPad sends, and cancels once the iPad hangs up or after two seconds. TestFlight builds 1.0 (1) to (3) and 1.1 (1) cancelled straight after sending, which discarded the message: the iPad saw a bare disconnect and told the person to check the network.
+
+The iPad explains an end it did not ask for from what the Mac said on that connection (`ConnectionEndTracker`):
+
+- the Mac gave its reason: the iPad shows that reason and adds nothing;
+- the Mac hung up in an orderly way before answering the hello: the Mac turned it away, almost always over versions, so update both;
+- the Mac hung up after answering: Skeldri on the Mac quit or stopped;
+- the connection failed underneath (reset, timeout, keepalive): the network was lost, which includes a VPN being turned on or off.
 
 ## Lecture (Read) mode
 
