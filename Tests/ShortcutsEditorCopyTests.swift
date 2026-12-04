@@ -4,7 +4,7 @@ import Testing
 struct ShortcutsEditorCopyTests {
     /// Every way an entry can be refused has a sentence the owner can act on.
     @Test func everyValidationErrorHasAMessage() {
-        let errors: [MacActionCatalog.ValidationError] = [.emptyTitle, .emptyShortcutName, .titleTooLong,
+        let errors: [MacActionCatalog.ValidationError] = [.emptyTitle, .emptyShortcutName, .titleTooLong, .emptyVPN, .duplicateVPN,
                                                           .shortcutNameTooLong, .full]
         let messages = errors.map(ShortcutsEditorCopy.message(for:))
         #expect(messages.allSatisfy { !$0.isEmpty && $0.hasSuffix(".") })

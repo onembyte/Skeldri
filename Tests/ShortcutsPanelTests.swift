@@ -54,42 +54,91 @@ struct ShortcutsPanelStateTests {
         #expect(state.icons == ["c": Data([1])])
     }
 
-    @Test func tracksEachRequestUntilItsResultArrives() {
+    /// No status line: the pressed key shows that it is working, then flashes
+    /// its result; VoiceOver announces the words (B5).
+    @Test func aKeyShowsWorkingThenItsResult() {
         var state = ShortcutsPanelState()
-        let request = UUID()
-        state.apply(.sent(requestID: request, label: "Twingate"))
-        #expect(state.status == "Twingate: Starting…")
+        let request = UUID(), key = ShortcutKey.action(button.id)
+        state.apply(.sent(requestID: request, key: key, label: "Twingate"))
+        #expect(state.feedback[key] == .working)
+        #expect(state.announcement == "Twingate: Starting…")
         state.apply(.result(requestID: request, outcome: .started))
-        #expect(state.status == "Twingate: Running on the Mac…")
+        #expect(state.feedback[key] == .working)
+        #expect(state.announcement == "Twingate: Running on the Mac…")
         state.apply(.result(requestID: request, outcome: .succeeded))
-        #expect(state.status == "Twingate: Done")
+        #expect(state.feedback[key] == .succeeded)
+        #expect(state.announcement == "Twingate: Done")
+        state.apply(.feedbackShown(key))
+        #expect(state.feedback[key] == nil)
     }
 
-    @Test func explainsFailuresAndRefusals() {
+    @Test func failuresAndRefusalsFlashAndAreAnnounced() {
         var state = ShortcutsPanelState()
         let first = UUID(), second = UUID(), third = UUID()
-        state.apply(.sent(requestID: first, label: "Work VPN"))
+        state.apply(.sent(requestID: first, key: .action(button.id), label: "Work VPN"))
         state.apply(.result(requestID: first, outcome: .failed(message: "Needs a password")))
-        #expect(state.status == "Work VPN: Needs a password")
-        state.apply(.sent(requestID: second, label: "Twingate"))
+        #expect(state.feedback[.action(button.id)] == .failed)
+        #expect(state.announcement == "Work VPN: Needs a password")
+        state.apply(.sent(requestID: second, key: .apps, label: "Calculator"))
         state.apply(.result(requestID: second, outcome: .refused(.featureOff)))
-        #expect(state.status == "Twingate: Shortcuts is turned off on the Mac.")
-        state.apply(.sent(requestID: third, label: "Twingate"))
+        #expect(state.feedback[.apps] == .failed)
+        #expect(state.announcement == "Calculator: Shortcuts is turned off on the Mac.")
+        state.apply(.sent(requestID: third, key: .action(button.id), label: "Twingate"))
         state.apply(.result(requestID: third, outcome: .refused(.unknownAction)))
-        #expect(state.status == "Twingate: The Mac no longer has this button. Refresh the list.")
+        #expect(state.announcement == "Twingate: The Mac no longer has this key.")
+    }
+
+    /// A flash ends only after a result; a key still working keeps its state.
+    @Test func feedbackShownLeavesAWorkingKeyAlone() {
+        var state = ShortcutsPanelState()
+        state.apply(.sent(requestID: UUID(), key: .apps, label: "Calculator"))
+        state.apply(.feedbackShown(.apps))
+        #expect(state.feedback[.apps] == .working)
     }
 
     /// A late or forged result for a request this iPad never made changes nothing.
     @Test func ignoresResultsForUnknownRequests() {
         var state = ShortcutsPanelState()
         state.apply(.result(requestID: UUID(), outcome: .succeeded))
-        #expect(state.status == nil)
+        #expect(state.announcement == nil)
+        #expect(state.feedback.isEmpty)
+    }
+
+    @Test func vpnKeysFollowTheMacsToggleStates() {
+        var state = ShortcutsPanelState()
+        let a = UUID(), b = UUID()
+        state.apply(.receivedToggleStates([ToggleState(actionID: a, phase: .on),
+                                           ToggleState(actionID: b, phase: .turningOn)]))
+        #expect(state.toggles == [a: .on, b: .turningOn])
+        state.apply(.receivedToggleStates([ToggleState(actionID: a, phase: .off)]))
+        #expect(state.toggles == [a: .off])
+    }
+
+    @Test func volumeFollowsTheMac() {
+        var state = ShortcutsPanelState()
+        #expect(state.volume == nil)
+        let volume = VolumeState(adjustable: true, level: 0.4, muted: false, canMute: true)
+        state.apply(.receivedVolume(volume))
+        #expect(state.volume == volume)
+    }
+
+    @Test func turnedOffForgetsKeyStatesVolumeAndFlashes() {
+        var state = ShortcutsPanelState()
+        state.apply(.receivedToggleStates([ToggleState(actionID: UUID(), phase: .on)]))
+        state.apply(.receivedVolume(.unavailable))
+        state.apply(.sent(requestID: UUID(), key: .apps, label: "Calculator"))
+        state.apply(.unavailable(.turnedOff))
+        #expect(state.toggles.isEmpty)
+        #expect(state.volume == nil)
+        #expect(state.feedback.isEmpty)
     }
 
     @Test func resetForgetsEverything() {
         var state = ShortcutsPanelState()
         state.apply(.receivedButtons([button]))
-        state.apply(.sent(requestID: UUID(), label: "Twingate"))
+        state.apply(.receivedVolume(.unavailable))
+        state.apply(.receivedToggleStates([ToggleState(actionID: button.id, phase: .on)]))
+        state.apply(.sent(requestID: UUID(), key: .action(button.id), label: "Twingate"))
         state.apply(.reset)
         #expect(state == ShortcutsPanelState())
     }

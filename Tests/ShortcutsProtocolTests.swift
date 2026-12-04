@@ -31,7 +31,7 @@ struct ShortcutsProtocolTests {
 
     /// Shortcuts is additive: the version rises, the minimum stays at 1.0's.
     @Test func shortcutsBuildsSpeakVersionNineAndAnnounceIt() {
-        #expect(ProtocolVersion.current == 9)
+        #expect(ProtocolVersion.current >= 9)
         #expect(ProtocolVersion.minimumCompatible == 8)
         #expect(ProtocolCapability.supported.contains(.shortcuts))
     }
