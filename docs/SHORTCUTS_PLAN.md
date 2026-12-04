@@ -149,3 +149,77 @@ to Franco.
       `IMPLEMENTATION_STATUS.md`, `PRIVACY_POLICY.md`, the in-app notice and the
       review notes (3,591 of 4,000 characters).
 - [ ] TestFlight build from this branch for Franco [F says go before upload].
+
+## Phase 2: Touch Bar look, volume and VPN keys (2026-12-04)
+
+Franco, after 1.1 (3) worked on his iPad: "now create me VPN shortcuts. create a
+volume slider, and motsly almost like the macbookpro keyboard display had on
+previous versions. remove "shortcuts" and all text from skeldri."
+
+### His answers (Gate T0, 2026-12-04)
+
+- **Volume:** build a slider and a mute key for the Mac's current output, greyed
+  out when that output has no volume the Mac can set. This narrows `AGENTS.md`'s
+  "no audio" to "no audio streaming or recording".
+- **No text:** on the Shortcuts screen and in the Apps picker. Keys are symbols,
+  like the Touch Bar; a key flashes soft green or red to show whether its action
+  worked; VoiceOver keeps every name. The Apps picker keeps its search field.
+- **Layout:** the whole screen is keys. A Touch Bar strip with the volume runs
+  along the bottom; the Apps key and the owner's keys fill the space above it.
+- **VPN:** test whether Skeldri can switch a VPN itself (approved: connect
+  Twingate for a few seconds from a throwaway app, then disconnect).
+
+### Spikes (2026-12-04)
+
+Ad-hoc signed test apps with Skeldri's three entitlements (`app-sandbox`,
+`network.client`, `network.server`); the sandbox applied (home was the container).
+
+- **V1 volume: passes, with one device that can never work.** CoreAudio's
+  virtual main volume and mute were read and written back unchanged on the
+  MacBook Air speakers, "USB Audio" and BlackHole 2ch. The Scarlett Solo USB,
+  the Mac's default output, has no volume or mute property at all, sandboxed or
+  not: only the knob on the Scarlett sets it.
+- **N1 VPN list and state: passes.** `SCPreferences` lists the services, and
+  `SCNetworkConnectionGetStatus` reads Twingate and Forti ("VPN"), both
+  disconnected, matching `scutil --nc list`.
+- **N2 VPN start: the system accepts it; Twingate stopped itself.**
+  `SCNetworkConnectionStart` from the sandbox returned success; the session went
+  to connecting, the tunnel created `utun8`, and one second later
+  `nesessionmanager` logged "last stop reason Plugin initiated".
+  `scutil --nc start Twingate` outside the sandbox did exactly the same, so the
+  sandbox is not the limit. Only Twingate's tunnel extension was running, not
+  its app. Shortcuts' Set VPN starts a VPN the same way, so Apple Shortcuts
+  would meet the same refusal.
+
+### Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| B1 | VPN keys are built into Skeldri (SystemConfiguration), not Apple Shortcuts. The owner adds a VPN key on the Mac by picking from the Mac's VPN list; the iPad still sends only the key's identifier. | Same system start as Set VPN, plus the key can light while the VPN is on, and nothing to set up in Shortcuts. |
+| B2 | Volume: Skeldri sets the current default output's volume and mute through CoreAudio, follows output changes, and pushes changes made on the Mac. | V1. A shortcut per slider movement would lag. |
+| B3 | Protocol 10, minimum still 8. Capability `volume`. Mac to iPad: `volumeState`, `toggleStates`. iPad to Mac: `setVolume(level)`, `setMuted`. VPN keys run through `runAction`. | Additive; older peers ignore unknown messages, and a 1.1 (3) iPad shows a VPN key as a plain button that still works. |
+| B4 | The Mac pushes the list, the key states and the volume when they change; the Refresh button goes. | Nothing to read or press without text. |
+| B5 | Feedback without text: a key flashes soft green or red; VoiceOver labels and announcements carry the words. | Franco's "no text"; accessibility stays. |
+
+### Checklist
+
+- [x] Gate T0 [F] (2026-12-04): answers above.
+- [x] Spikes V1, N1, N2 [C] (2026-12-04).
+- [ ] N2b [F]: Franco opens the Twingate app and signs in; Claude reruns the
+      start and stop test. If Twingate still stops itself, its key can show
+      whether it is on but not switch it: back to Franco.
+- [x] `AGENTS.md` narrowed (2026-12-04).
+- [ ] Domain and protocol, test first: `VolumeState`, the iPad's slider
+      throttle, `MacAction.Kind` (reads 1.1 (3)'s saved list), VPN keys in the
+      catalog, `VPNStatus`, `ToggleState`, key feedback in the panel, the new
+      packets, capability `volume`, protocol 10.
+- [ ] Mac request handling: volume and VPN requests, the same refusals as
+      `runAction` (off, not approved, Read mode), pushes on change.
+- [ ] Mac adapters: CoreAudio output volume with listeners; SystemConfiguration
+      VPN list, state callbacks, connect and disconnect.
+- [ ] Mac editor: a key is a Shortcut or a VPN; VPNs picked from the Mac's list.
+- [ ] iPad: the Touch Bar screen (keys above, volume strip below, no text,
+      flashes, lit VPN keys), the Apps picker with icons only.
+- [ ] Docs: `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, the
+      privacy policy, the in-app notice, the review notes.
+- [ ] TestFlight 1.1 (4) [F says go before upload].
