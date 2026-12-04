@@ -5,14 +5,22 @@ import SwiftUI
 struct ShortcutsEditorView: View {
     let actions: [MacAction]
     let enabled: Bool
+    /// This Mac's VPN configurations, for VPN keys.
+    let vpnServices: [VPNService]
     let onToggle: @MainActor @Sendable (Bool) -> Void
     let onAdd: (_ title: String, _ symbol: String, _ shortcutName: String) throws -> Void
+    let onAddVPN: (_ title: String, _ symbol: String, _ serviceID: String) throws -> Void
     let onRemove: (UUID) -> Void
     let onMove: (_ id: UUID, _ index: Int) -> Void
     let onOpenShortcuts: () -> Void
 
+    /// What a new key does: run a shortcut, or switch one of this Mac's VPNs.
+    private enum NewKeyKind: Hashable { case shortcut, vpn }
+
+    @State private var kind = NewKeyKind.shortcut
     @State private var title = ""
     @State private var shortcutName = ""
+    @State private var serviceID = ""
     @State private var symbol = MacActionCatalog.defaultSymbol
     @State private var error: String?
 
@@ -25,7 +33,7 @@ struct ShortcutsEditorView: View {
             Toggle(isOn: Binding(get: { isEnabled }, set: { toggle($0) })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Allow Shortcuts from iPad").font(.headline)
-                    Text("An approved iPad can run these buttons and open apps on this Mac. It never sees the shortcut names.")
+                    Text("An approved iPad can press these buttons, open apps and set this Mac's volume. It never sees shortcut names or VPN settings.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -50,8 +58,35 @@ struct ShortcutsEditorView: View {
 
             GroupBox("Add a button") {
                 VStack(alignment: .leading, spacing: 10) {
-                    TextField("Button name, e.g. Twingate", text: $title)
-                    TextField("Shortcut name, exactly as in Shortcuts", text: $shortcutName)
+                    Picker("Kind", selection: $kind) {
+                        Text("Shortcut").tag(NewKeyKind.shortcut)
+                        Text("VPN").tag(NewKeyKind.vpn)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .onChange(of: kind) { _, newKind in
+                        error = nil
+                        symbol = newKind == .vpn ? MacActionCatalog.defaultVPNSymbol : MacActionCatalog.defaultSymbol
+                    }
+                    if kind == .vpn {
+                        Picker("VPN", selection: $serviceID) {
+                            Text("Choose a VPN").tag("")
+                            ForEach(vpnServices) { Text($0.name).tag($0.serviceID) }
+                        }
+                        .onChange(of: serviceID) { _, id in
+                            // The VPN's own name is a good start for the button's.
+                            if title.isEmpty, let service = vpnServices.first(where: { $0.serviceID == id }) {
+                                title = service.name
+                            }
+                        }
+                        if vpnServices.isEmpty {
+                            Text("This Mac has no VPN set up.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    TextField(kind == .vpn ? "Button name, e.g. Twingate" : "Button name, e.g. Lights", text: $title)
+                    if kind == .shortcut {
+                        TextField("Shortcut name, exactly as in Shortcuts", text: $shortcutName)
+                    }
                     HStack {
                         Picker("Symbol", selection: $symbol) {
                             ForEach(ShortcutsEditorCopy.symbolChoices, id: \.self) { name in
@@ -63,7 +98,8 @@ struct ShortcutsEditorView: View {
                         Button("Add", action: add)
                             .keyboardShortcut(.defaultAction)
                             .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty
-                                      || shortcutName.trimmingCharacters(in: .whitespaces).isEmpty)
+                                      || (kind == .shortcut ? shortcutName : serviceID)
+                                          .trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     if let error {
                         Text(error).font(.caption).foregroundStyle(.red)
@@ -74,7 +110,7 @@ struct ShortcutsEditorView: View {
             }
 
             HStack(alignment: .firstTextBaseline) {
-                Text("To switch a VPN, make a shortcut with the Set VPN action, then add it here.")
+                Text("A VPN key lights up on the iPad while its VPN is connected. Shortcut keys run shortcuts from the Shortcuts app.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -94,7 +130,7 @@ struct ShortcutsEditorView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(action.title)
-                Text(action.shortcutName).font(.caption).foregroundStyle(.secondary)
+                Text(detail(for: action)).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             Button(role: .destructive) { onRemove(action.id) } label: {
@@ -106,6 +142,16 @@ struct ShortcutsEditorView: View {
         .padding(.vertical, 2)
     }
 
+    /// What the key does, in the owner's words: the shortcut, or which VPN.
+    private func detail(for action: MacAction) -> String {
+        switch action.kind {
+        case let .shortcut(name): return name
+        case let .vpn(serviceID):
+            let name = vpnServices.first { $0.serviceID == serviceID }?.name
+            return name.map { "VPN: \($0)" } ?? "VPN no longer on this Mac"
+        }
+    }
+
     /// SwiftUI gives the destination before the moved row is taken out; the
     /// catalog wants the index after, so a downward move shifts by one.
     private func move(from source: IndexSet, to destination: Int) {
@@ -115,10 +161,14 @@ struct ShortcutsEditorView: View {
 
     private func add() {
         do {
-            try onAdd(title, symbol, shortcutName)
+            switch kind {
+            case .shortcut: try onAdd(title, symbol, shortcutName)
+            case .vpn: try onAddVPN(title, symbol, serviceID)
+            }
             title = ""
             shortcutName = ""
-            symbol = MacActionCatalog.defaultSymbol
+            serviceID = ""
+            symbol = kind == .vpn ? MacActionCatalog.defaultVPNSymbol : MacActionCatalog.defaultSymbol
             error = nil
         } catch let validation as MacActionCatalog.ValidationError {
             error = ShortcutsEditorCopy.message(for: validation)

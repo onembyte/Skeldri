@@ -94,14 +94,24 @@ final class MacAppModel: ObservableObject {
         didSet {
             shortcutsPreferences.enabled = shortcutsEnabled
             if shortcutsEnabled { prewarmAppIcons() } else { iconPrewarm?.cancel() }
+            // The iPad has no Refresh button; it learns of the switch at once.
+            shortcutsHandler.settingsDidChange()
         }
     }
     /// The actions the iPad may run, in the owner's order.
     @Published private(set) var shortcutsCatalog = MacActionCatalog() {
-        didSet { shortcutsPreferences.catalog = shortcutsCatalog }
+        didSet {
+            shortcutsPreferences.catalog = shortcutsCatalog
+            vpnService.observe(serviceIDs: shortcutsCatalog.vpnKeys.map(\.serviceID))
+            shortcutsHandler.settingsDidChange()
+        }
     }
     private let shortcutsPreferences = ShortcutsPreferences()
     private let shortcutRunner = ShortcutsURLRunner()
+    /// The Mac's output volume, for the iPad's Touch Bar slider.
+    private let outputVolume = CoreAudioOutputVolume()
+    /// The Mac's VPN configurations, for the owner's VPN keys.
+    let vpnService = SystemConfigurationVPN()
     private let appIconRenderer = CachedAppIconRenderer()
     private var iconPrewarm: Task<Void, Never>?
     private lazy var shortcutsHandler = ShortcutsRequestHandler(
@@ -115,6 +125,8 @@ final class MacAppModel: ObservableObject {
         apps: InstalledApplications(),
         launcher: WorkspaceAppLauncher(),
         icons: appIconRenderer,
+        volume: outputVolume,
+        vpn: vpnService,
         send: { [weak self] packet in self?.server.sendControl(packet) }
     )
     let drawingState = DrawingState()
@@ -147,6 +159,12 @@ final class MacAppModel: ObservableObject {
         allowsOlderIPads = setup.allowsOlderIPads
         shortcutsEnabled = shortcutsPreferences.enabled
         shortcutsCatalog = shortcutsPreferences.catalog
+        // Changes made on the Mac (its volume keys, a VPN switched in its menu
+        // bar) reach an iPad showing the section.
+        outputVolume.onChange = { [weak self] in self?.shortcutsHandler.volumeDidChange() }
+        vpnService.onChange = { [weak self] in self?.shortcutsHandler.vpnStatusDidChange() }
+        // Property observers do not run in init, so watch the saved keys here.
+        vpnService.observe(serviceIDs: shortcutsCatalog.vpnKeys.map(\.serviceID))
         server.onListenerStateChanged = { [weak self] ready, detail in
             Task { @MainActor in
                 guard let self else { return }
@@ -620,6 +638,11 @@ final class MacAppModel: ObservableObject {
     /// Adds an action the iPad may run; throws when the entry is invalid.
     func addShortcut(title: String, symbol: String, shortcutName: String) throws {
         try shortcutsCatalog.add(title: title, symbol: symbol, shortcutName: shortcutName)
+    }
+
+    /// Adds a key that switches one of this Mac's VPNs; throws when the entry is invalid.
+    func addVPNKey(title: String, symbol: String, serviceID: String) throws {
+        try shortcutsCatalog.addVPN(title: title, symbol: symbol, serviceID: serviceID)
     }
 
     func removeShortcut(id: UUID) { shortcutsCatalog.remove(id: id) }

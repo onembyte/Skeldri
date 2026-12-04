@@ -36,8 +36,10 @@ private struct ShortcutsEditorScreen: View {
         ShortcutsEditorView(
             actions: model.shortcutsCatalog.actions,
             enabled: model.shortcutsEnabled,
+            vpnServices: model.vpnService.availableServices(),
             onToggle: { model.shortcutsEnabled = $0 },
             onAdd: { title, symbol, name in try model.addShortcut(title: title, symbol: symbol, shortcutName: name) },
+            onAddVPN: { title, symbol, id in try model.addVPNKey(title: title, symbol: symbol, serviceID: id) },
             onRemove: { model.removeShortcut(id: $0) },
             onMove: { model.moveShortcut(id: $0, to: $1) },
             onOpenShortcuts: {
