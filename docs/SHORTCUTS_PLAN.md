@@ -209,17 +209,24 @@ Ad-hoc signed test apps with Skeldri's three entitlements (`app-sandbox`,
       start and stop test. If Twingate still stops itself, its key can show
       whether it is on but not switch it: back to Franco.
 - [x] `AGENTS.md` narrowed (2026-12-04).
-- [ ] Domain and protocol, test first: `VolumeState`, the iPad's slider
+- [x] Domain and protocol, test first: `VolumeState`, the iPad's slider
       throttle, `MacAction.Kind` (reads 1.1 (3)'s saved list), VPN keys in the
       catalog, `VPNStatus`, `ToggleState`, key feedback in the panel, the new
-      packets, capability `volume`, protocol 10.
-- [ ] Mac request handling: volume and VPN requests, the same refusals as
-      `runAction` (off, not approved, Read mode), pushes on change.
-- [ ] Mac adapters: CoreAudio output volume with listeners; SystemConfiguration
-      VPN list, state callbacks, connect and disconnect.
-- [ ] Mac editor: a key is a Shortcut or a VPN; VPNs picked from the Mac's list.
-- [ ] iPad: the Touch Bar screen (keys above, volume strip below, no text,
-      flashes, lit VPN keys), the Apps picker with icons only.
-- [ ] Docs: `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, the
-      privacy policy, the in-app notice, the review notes.
+      packets, capability `volume`, protocol 10 (2026-12-04, `e106a24`; Codex
+      gpt-6.1-sol).
+- [x] Mac request handling: volume and VPN requests, the same refusals as
+      `runAction` (off, not approved, Read mode), pushes on change (`e106a24`).
+      238 tests pass.
+- [x] Mac adapters: CoreAudio output volume with listeners; SystemConfiguration
+      VPN list, state callbacks, connect and disconnect (`e97e058`). Run
+      read-only against this Mac: the Scarlett output reads as not adjustable;
+      Twingate and "VPN" are listed, both off.
+- [x] Mac editor: a key is a Shortcut or a VPN; VPNs picked from the Mac's list
+      (`e97e058`).
+- [x] iPad: the Touch Bar screen (keys above, volume strip below, no text,
+      flashes, lit VPN keys), the Apps picker with icons only (`87a056c`). Both
+      apps build without warnings. **Not yet seen on a screen** (no room for a
+      simulator): check it in the first TestFlight build.
+- [x] Docs: `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, the
+      privacy policy, the in-app notice, the review notes (`d3e7c8a`).
 - [ ] TestFlight 1.1 (4) [F says go before upload].
