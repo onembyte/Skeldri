@@ -7,6 +7,8 @@ enum ShortcutsEditorCopy {
         switch error {
         case .emptyTitle: "Give the button a name."
         case .emptyShortcutName: "Type the shortcut's name exactly as it appears in Shortcuts."
+        case .emptyVPN: "Pick one of this Mac's VPNs."
+        case .duplicateVPN: "That VPN already has a key."
         case .titleTooLong: "Keep the button name to \(MacActionCatalog.maximumTitleLength) characters."
         case .shortcutNameTooLong:
             "That shortcut name is longer than \(MacActionCatalog.maximumShortcutNameLength) characters."

@@ -13,7 +13,9 @@ struct ProtocolCapability: RawRepresentable, Hashable, Codable, Sendable {
     static let trackpad = ProtocolCapability(rawValue: "trackpad")
     static let read = ProtocolCapability(rawValue: "read")
     static let shortcuts = ProtocolCapability(rawValue: "shortcuts")
+    /// Show the output controls only when the Mac supports volume requests.
+    static let volume = ProtocolCapability(rawValue: "volume")
 
     /// Everything this build supports.
-    static let supported: Set<ProtocolCapability> = [.draw, .trackpad, .read, .shortcuts]
+    static let supported: Set<ProtocolCapability> = [.draw, .trackpad, .read, .shortcuts, .volume]
 }

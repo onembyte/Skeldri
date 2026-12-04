@@ -29,6 +29,24 @@ enum ExperienceSection: String, CaseIterable, Equatable, Sendable {
     }
 }
 
+/// Identify a panel key so correlated results can flash the control that was pressed.
+enum ShortcutKey: Hashable, Sendable {
+    /// App launches share the built-in Apps key for feedback.
+    case apps
+    /// Owner-defined keys retain their offered action identity.
+    case action(UUID)
+}
+
+/// Keys show progress and terminal feedback without adding a visible status line.
+enum KeyFeedback: Equatable, Sendable {
+    /// Keep progress visible until the Mac reports a terminal outcome.
+    case working
+    /// A successful result flashes before returning to the key's normal appearance.
+    case succeeded
+    /// Failures and refusals share a flash while VoiceOver explains the reason.
+    case failed
+}
+
 /// Keep transport-driven panel changes deterministic without requiring a UI framework.
 struct ShortcutsPanelState: Equatable, Sendable {
     enum Phase<Value: Equatable & Sendable>: Equatable, Sendable {
@@ -45,8 +63,15 @@ struct ShortcutsPanelState: Equatable, Sendable {
         case requestedApps
         case receivedApps([AppListing])
         case receivedIcons([AppIcon])
-        case sent(requestID: UUID, label: String)
+        /// Associate progress and announcements with the key the user pressed.
+        case sent(requestID: UUID, key: ShortcutKey, label: String)
         case result(requestID: UUID, outcome: ActionOutcome)
+        /// Let the view finish a terminal flash without clearing active work.
+        case feedbackShown(ShortcutKey)
+        /// Replace switch readings so removed VPN keys cannot stay lit.
+        case receivedToggleStates([ToggleState])
+        /// Follow the authoritative output reading pushed by the Mac.
+        case receivedVolume(VolumeState)
         case reset
     }
 
@@ -55,8 +80,22 @@ struct ShortcutsPanelState: Equatable, Sendable {
     private(set) var buttons: Phase<[ActionButton]> = .idle
     private(set) var apps: Phase<[AppListing]> = .idle
     private(set) var icons: [String: Data] = [:]
-    private(set) var status: String?
-    private var requestLabels: [UUID: String] = [:]
+    /// VoiceOver retains the outcome wording when the panel has no visible text.
+    private(set) var announcement: String?
+    /// Per-key feedback lets the view flash the result beside the user's gesture.
+    private(set) var feedback: [ShortcutKey: KeyFeedback] = [:]
+    /// Persistent VPN lighting is independent of an individual request's flash.
+    private(set) var toggles: [UUID: ToggleState.Phase] = [:]
+    /// No volume is shown until the Mac supplies its current output capabilities.
+    private(set) var volume: VolumeState?
+
+    /// Keep a request's key and spoken label together until its final result.
+    private struct PendingRequest: Equatable, Sendable {
+        let key: ShortcutKey
+        let label: String
+    }
+
+    private var requests: [UUID: PendingRequest] = [:]
 
     mutating func apply(_ event: Event) {
         switch event {
@@ -68,6 +107,9 @@ struct ShortcutsPanelState: Equatable, Sendable {
             buttons = .unavailable
             apps = .unavailable
             icons.removeAll()
+            toggles.removeAll()
+            volume = nil
+            feedback.removeAll()
         case .requestedApps:
             apps = .loading
             icons.removeAll()
@@ -81,31 +123,46 @@ struct ShortcutsPanelState: Equatable, Sendable {
             for icon in receivedIcons where bundleIDs.contains(icon.bundleID) {
                 icons[icon.bundleID] = icon.png
             }
-        case let .sent(requestID, label):
-            requestLabels[requestID] = label
-            status = "\(label): Starting…"
+        case let .sent(requestID, key, label):
+            requests[requestID] = PendingRequest(key: key, label: label)
+            feedback[key] = .working
+            announcement = "\(label): Starting…"
         case let .result(requestID, outcome):
             // Correlation prevents unknown or already completed requests changing the panel.
-            guard let label = requestLabels[requestID] else { return }
+            guard let request = requests[requestID] else { return }
             let message: String
             switch outcome {
             case .started:
+                feedback[request.key] = .working
                 message = "Running on the Mac…"
             case .succeeded:
+                feedback[request.key] = .succeeded
                 message = "Done"
             case let .failed(failure):
+                feedback[request.key] = .failed
                 message = failure
             case .refused(.featureOff):
+                feedback[request.key] = .failed
                 message = "Shortcuts is turned off on the Mac."
             case .refused(.notApproved):
+                feedback[request.key] = .failed
                 message = "This iPad is not approved on the Mac."
             case .refused(.unknownAction):
-                message = "The Mac no longer has this button. Refresh the list."
+                feedback[request.key] = .failed
+                message = "The Mac no longer has this key."
             }
-            status = "\(label): \(message)"
+            announcement = "\(request.label): \(message)"
             if outcome != .started {
-                requestLabels.removeValue(forKey: requestID)
+                requests.removeValue(forKey: requestID)
             }
+        case let .feedbackShown(key):
+            if feedback[key] == .succeeded || feedback[key] == .failed {
+                feedback.removeValue(forKey: key)
+            }
+        case let .receivedToggleStates(states):
+            toggles = states.reduce(into: [:]) { $0[$1.actionID] = $1.phase }
+        case let .receivedVolume(volume):
+            self.volume = volume
         case .reset:
             self = Self()
         }

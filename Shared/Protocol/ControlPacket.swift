@@ -44,6 +44,14 @@ enum ControlPacket: Codable, Sendable, Equatable {
     case openApp(bundleID: String, requestID: UUID)
     /// The Mac reports progress or refusal for the iPad's matching request.
     case actionResult(requestID: UUID, outcome: ActionOutcome)
+    /// The Mac supplies its current output state so the iPad can reflect local changes.
+    case volumeState(VolumeState)
+    /// The iPad requests a normalized level for the Mac's current output.
+    case setVolume(level: Float)
+    /// The iPad requests mute on the Mac's current output without streaming audio.
+    case setMuted(Bool)
+    /// The Mac supplies switch phases so the iPad lights the owner's VPN keys.
+    case toggleStates([ToggleState])
     case strokeBegin(id: UUID, style: StrokeStyle, point: StrokePoint)
     case strokePoints(id: UUID, points: [StrokePoint])
     case strokeEnd(id: UUID)

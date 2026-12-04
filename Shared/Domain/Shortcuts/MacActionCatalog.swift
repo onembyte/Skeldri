@@ -5,6 +5,10 @@ struct MacActionCatalog: Codable, Equatable, Sendable {
     enum ValidationError: Error, Equatable, Sendable {
         case emptyTitle
         case emptyShortcutName
+        /// A VPN key must refer to a service chosen on this Mac.
+        case emptyVPN
+        /// One key per service keeps its toggle state unambiguous.
+        case duplicateVPN
         case titleTooLong
         case shortcutNameTooLong
         case full
@@ -14,6 +18,8 @@ struct MacActionCatalog: Codable, Equatable, Sendable {
     static let maximumTitleLength = 40
     static let maximumShortcutNameLength = 200
     static let defaultSymbol = "bolt.fill"
+    /// VPN keys remain recognizable when the owner leaves their symbol blank.
+    static let defaultVPNSymbol = "lock.shield"
 
     private(set) var actions: [MacAction] = []
 
@@ -37,7 +43,32 @@ struct MacActionCatalog: Codable, Equatable, Sendable {
             id: UUID(),
             title: title,
             symbol: symbol.isEmpty ? Self.defaultSymbol : symbol,
-            shortcutName: shortcutName
+            kind: .shortcut(name: shortcutName)
+        )
+        actions.append(action)
+        return action
+    }
+
+    /// Add only a named, unique local VPN service within the shared key limit.
+    @discardableResult
+    mutating func addVPN(title: String, symbol: String, serviceID: String) throws -> MacAction {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let symbol = symbol.trimmingCharacters(in: .whitespacesAndNewlines)
+        let serviceID = serviceID.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !title.isEmpty else { throw ValidationError.emptyTitle }
+        guard !serviceID.isEmpty else { throw ValidationError.emptyVPN }
+        guard title.count <= Self.maximumTitleLength else { throw ValidationError.titleTooLong }
+        guard !vpnKeys.contains(where: { $0.serviceID == serviceID }) else {
+            throw ValidationError.duplicateVPN
+        }
+        guard actions.count < Self.maximumCount else { throw ValidationError.full }
+
+        let action = MacAction(
+            id: UUID(),
+            title: title,
+            symbol: symbol.isEmpty ? Self.defaultVPNSymbol : symbol,
+            kind: .vpn(serviceID: serviceID)
         )
         actions.append(action)
         return action
@@ -60,5 +91,13 @@ struct MacActionCatalog: Codable, Equatable, Sendable {
 
     var buttons: [ActionButton] {
         actions.map { ActionButton(id: $0.id, title: $0.title, symbol: $0.symbol) }
+    }
+
+    /// Preserve list order when the Mac queries and publishes its VPN key states.
+    var vpnKeys: [VPNKey] {
+        actions.compactMap { action in
+            guard case let .vpn(serviceID) = action.kind else { return nil }
+            return VPNKey(actionID: action.id, serviceID: serviceID)
+        }
     }
 }

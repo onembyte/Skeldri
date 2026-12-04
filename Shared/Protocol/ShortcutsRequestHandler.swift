@@ -30,6 +30,26 @@ protocol AppIconRendering {
     func png(for entry: AppEntry) -> Data?
 }
 
+/// Keeps output control behind a port so shared requests need no CoreAudio types.
+@MainActor
+protocol OutputVolumeControlling {
+    /// Read the current output so the iPad follows changes made on the Mac.
+    func currentState() -> VolumeState
+    /// Apply a validated level to whichever output the Mac currently uses.
+    func setLevel(_ level: Float)
+    /// Apply mute independently of whether the output exposes a settable level.
+    func setMuted(_ muted: Bool)
+}
+
+/// Keeps VPN service access behind a port instead of importing SystemConfiguration.
+@MainActor
+protocol VPNControlling {
+    /// Query the owner's saved service so a press uses its latest state.
+    func status(serviceID: String) -> VPNStatus
+    /// Reports every outcome; the last one is final so requests retain their correlation.
+    func perform(_ command: VPNCommand, serviceID: String, report: @escaping @MainActor (ActionOutcome) -> Void)
+}
+
 /// Owns one session's offers so incoming identifiers cannot authorize arbitrary Mac actions.
 @MainActor
 final class ShortcutsRequestHandler {
@@ -39,10 +59,13 @@ final class ShortcutsRequestHandler {
     private let apps: any InstalledAppsProviding
     private let launcher: any AppLaunching
     private let icons: any AppIconRendering
+    private let volume: any OutputVolumeControlling
+    private let vpn: any VPNControlling
     private let send: @MainActor (ControlPacket) -> Void
 
     private var offeredActionIDs: Set<UUID> = []
     private var offeredApps: [String: AppEntry] = [:]
+    private var requestedShortcuts = false
 
     /// Injected ports keep execution and transport replaceable without changing authorization.
     init(
@@ -52,6 +75,8 @@ final class ShortcutsRequestHandler {
         apps: any InstalledAppsProviding,
         launcher: any AppLaunching,
         icons: any AppIconRendering,
+        volume: any OutputVolumeControlling,
+        vpn: any VPNControlling,
         send: @escaping @MainActor (ControlPacket) -> Void
     ) {
         self.settings = settings
@@ -60,6 +85,8 @@ final class ShortcutsRequestHandler {
         self.apps = apps
         self.launcher = launcher
         self.icons = icons
+        self.volume = volume
+        self.vpn = vpn
         self.send = send
     }
 
@@ -68,14 +95,24 @@ final class ShortcutsRequestHandler {
     func handle(_ packet: ControlPacket, sessionApproved: Bool) -> Bool {
         switch packet {
         case .requestShortcuts:
-            let current = settings()
-            guard current.enabled else {
+            if sessionApproved { requestedShortcuts = true }
+            sendShortcuts(settings())
+
+        case let .setVolume(level):
+            guard settings().enabled else {
                 send(.shortcutsUnavailable(.turnedOff))
                 return true
             }
-            let buttons = current.catalog.buttons
-            offeredActionIDs = Set(buttons.map(\.id))
-            send(.shortcutsCatalog(buttons: buttons))
+            guard sessionApproved, let level = VolumeLevel.clamped(level) else { return true }
+            volume.setLevel(level)
+
+        case let .setMuted(muted):
+            guard settings().enabled else {
+                send(.shortcutsUnavailable(.turnedOff))
+                return true
+            }
+            guard sessionApproved else { return true }
+            volume.setMuted(muted)
 
         case let .runAction(id, requestID):
             let current = settings()
@@ -89,9 +126,7 @@ final class ShortcutsRequestHandler {
             case let .refused(reason):
                 send(.actionResult(requestID: requestID, outcome: .refused(reason)))
             case let .run(action):
-                runner.run(shortcutNamed: action.shortcutName) { [send] outcome in
-                    send(.actionResult(requestID: requestID, outcome: outcome))
-                }
+                run(action, requestID: requestID)
             }
 
         case .requestApps:
@@ -146,5 +181,63 @@ final class ShortcutsRequestHandler {
     func reset() {
         offeredActionIDs.removeAll()
         offeredApps.removeAll()
+        requestedShortcuts = false
+    }
+
+    /// Push output changes only to an approved session that requested this section.
+    func volumeDidChange() {
+        guard requestedShortcuts, settings().enabled else { return }
+        send(.volumeState(volume.currentState()))
+    }
+
+    /// Keep VPN key lighting synchronized with changes made outside Skeldri.
+    func vpnStatusDidChange() {
+        guard requestedShortcuts else { return }
+        let current = settings()
+        guard current.enabled else { return }
+        sendToggleStates(current.catalog)
+    }
+
+    /// Refresh offers and controls after owner edits, including re-enabling the section.
+    func settingsDidChange() {
+        guard requestedShortcuts else { return }
+        sendShortcuts(settings())
+    }
+
+    private func sendShortcuts(_ current: ShortcutsSettings) {
+        guard current.enabled else {
+            send(.shortcutsUnavailable(.turnedOff))
+            return
+        }
+        let buttons = current.catalog.buttons
+        offeredActionIDs = Set(buttons.map(\.id))
+        send(.shortcutsCatalog(buttons: buttons))
+        sendToggleStates(current.catalog)
+        send(.volumeState(volume.currentState()))
+    }
+
+    private func sendToggleStates(_ catalog: MacActionCatalog) {
+        send(.toggleStates(catalog.vpnKeys.map { key in
+            ToggleState(actionID: key.actionID, phase: vpn.status(serviceID: key.serviceID).phase)
+        }))
+    }
+
+    private func run(_ action: MacAction, requestID: UUID) {
+        switch action.kind {
+        case let .shortcut(name):
+            runner.run(shortcutNamed: name) { [send] outcome in
+                send(.actionResult(requestID: requestID, outcome: outcome))
+            }
+        case let .vpn(serviceID):
+            let status = vpn.status(serviceID: serviceID)
+            guard let command = status.command else {
+                let message = status == .unavailable ? VPNCommand.unavailableMessage : VPNCommand.busyMessage
+                send(.actionResult(requestID: requestID, outcome: .failure(message)))
+                return
+            }
+            vpn.perform(command, serviceID: serviceID) { [send] outcome in
+                send(.actionResult(requestID: requestID, outcome: outcome))
+            }
+        }
     }
 }

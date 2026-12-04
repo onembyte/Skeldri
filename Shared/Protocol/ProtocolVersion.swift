@@ -8,6 +8,6 @@ import Foundation
 /// Raise `current` for additive changes; raise `minimumCompatible` only for a
 /// change that older peers cannot survive.
 enum ProtocolVersion {
-    static let current = 9
+    static let current = 10
     static let minimumCompatible = 8
 }

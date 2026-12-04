@@ -19,6 +19,9 @@ enum LectureInputPolicy {
             // Running a shortcut or opening an app drives the Mac as surely as
             // the pointer does.
             return false
+        case .setVolume, .setMuted:
+            // Changing the Mac's sound drives the Mac like running an action.
+            return false
         case let .trackpad(event):
             // A reset only releases buttons a previous mode may have left held,
             // so it stays allowed; it is the fail-safe, not an input.
