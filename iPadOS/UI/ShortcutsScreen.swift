@@ -1,116 +1,280 @@
 import SwiftUI
 import UIKit
 
-/// The iPad's Shortcuts section: the Mac owner's buttons, an Apps button, and a
-/// status line for the latest request. It covers the canvas so a tap here can
-/// never draw on the Mac.
+/// The iPad's Shortcuts section, laid out like the MacBook Pro's Touch Bar:
+/// the Apps key and the Mac owner's keys fill the screen, and a strip along the
+/// bottom holds the Mac's volume. There is no text on screen (Franco,
+/// 2026-12-04): keys are symbols, a key flashes to show its result, and
+/// VoiceOver speaks every name and result. It covers the canvas so a tap here
+/// can never draw on the Mac.
 struct ShortcutsScreen: View {
     @ObservedObject var model: iPadAppModel
     @State private var showingApps = false
 
     var body: some View {
         ZStack {
-            Rectangle().fill(.regularMaterial).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Shortcuts").font(.largeTitle.bold())
-                    Spacer()
-                    Button { model.requestShortcuts() } label: {
-                        Label("Refresh", systemImage: "arrow.clockwise")
-                    }
-                }
-                content
-                if let status = model.shortcutsPanel.status {
-                    Text(status)
-                        .font(.callout.weight(.medium))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .liquidGlassPanel(in: Capsule())
-                        .frame(maxWidth: .infinity)
-                        .accessibilityAddTraits(.updatesFrequently)
+            TouchBarPalette.background.ignoresSafeArea()
+            VStack(spacing: 20) {
+                keys
+                if model.macSupportsVolume {
+                    VolumeStrip(model: model)
                 }
             }
             .padding(.horizontal, 24)
             // Clears Back and the section selector, which float above this screen.
             .padding(.top, 76)
-            .padding(.bottom, 24)
+            .padding(.bottom, 20)
         }
-        // Full screen: a Mac has dozens of apps, and a card in the middle of
-        // the iPad showed only a few rows of small icons at a time.
+        .environment(\.colorScheme, .dark)
+        .onChange(of: model.shortcutsPanel.announcement) { _, text in
+            if let text { UIAccessibility.post(notification: .announcement, argument: text) }
+        }
+        // Full screen: a Mac has dozens of apps.
         .fullScreenCover(isPresented: $showingApps) { AppsPicker(model: model) }
     }
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private var keys: some View {
         switch model.shortcutsPanel.buttons {
         case .idle, .loading:
-            ProgressView("Asking your Mac…")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView()
+                .controlSize(.large)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .accessibilityLabel("Asking your Mac")
         case .unavailable:
-            VStack(spacing: 14) {
-                Image(systemName: "square.grid.2x2")
-                    .font(.system(size: 40))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(ShortcutsPanelState.turnedOffMessage)
-                    .font(.title3)
-                    .multilineTextAlignment(.center)
-                Button("Try Again") { model.requestShortcuts() }
-                    .buttonStyle(.borderedProminent)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Turned off on the Mac. The Mac pushes the keys when it is turned
+            // on; this key asks again in case that push was missed.
+            TouchBarKey(symbol: "arrow.clockwise", label: ShortcutsPanelState.turnedOffMessage,
+                        dimmed: true) { model.requestShortcuts() }
+                .frame(width: TouchBarKey.minimumWidth)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case let .loaded(buttons):
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 14)], spacing: 14) {
-                    tile(title: "Apps", symbol: "square.grid.3x3.fill") {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: TouchBarKey.minimumWidth), spacing: 14)],
+                          spacing: 14) {
+                    TouchBarKey(symbol: "square.grid.3x3.fill", label: "Apps",
+                                feedback: model.shortcutsPanel.feedback[.apps],
+                                onFeedbackShown: { model.feedbackShown(.apps) }) {
                         model.requestApps()
                         showingApps = true
                     }
                     ForEach(buttons, id: \.id) { button in
-                        tile(title: button.title, symbol: button.symbol) { model.runShortcut(button) }
+                        TouchBarKey(symbol: Self.displayableSymbol(button.symbol), label: button.title,
+                                    toggle: model.shortcutsPanel.toggles[button.id],
+                                    feedback: model.shortcutsPanel.feedback[.action(button.id)],
+                                    onFeedbackShown: { model.feedbackShown(.action(button.id)) }) {
+                            model.runShortcut(button)
+                        }
                     }
                 }
-                if buttons.isEmpty {
-                    Text("Add buttons in Skeldri on your Mac: open the menu-bar icon, then Edit Shortcuts…")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 8)
-                }
             }
+            .frame(maxHeight: .infinity)
         }
-    }
-
-    private func tile(title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 10) {
-                Image(systemName: Self.displayableSymbol(symbol))
-                    .font(.system(size: 30, weight: .medium))
-                    .frame(height: 36)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity, minHeight: 120)
-            .padding(12)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
     }
 
     /// The Mac may name a symbol this iPad's system does not have; an empty
-    /// tile would look broken, so fall back to the catalog's default.
+    /// key would look broken, so fall back to the catalog's default.
     static func displayableSymbol(_ symbol: String) -> String {
         UIImage(systemName: symbol) == nil ? MacActionCatalog.defaultSymbol : symbol
     }
 }
 
-/// Lists the Mac's apps with their icons, full screen; tapping one opens it on
-/// the Mac and returns to the Shortcuts section, where the status line reports
-/// the result.
+/// Soft, low-contrast tones on a dark surface, like the Touch Bar.
+enum TouchBarPalette {
+    static let background = Color(red: 0.07, green: 0.07, blue: 0.08)
+    static let strip = Color(red: 0.03, green: 0.03, blue: 0.035)
+    static let stripEdge = Color.white.opacity(0.07)
+    static let key = Color(red: 0.19, green: 0.19, blue: 0.21)
+    static let keyPressed = Color(red: 0.26, green: 0.26, blue: 0.28)
+    static let symbol = Color(white: 0.90)
+    /// A VPN key while its VPN is connected.
+    static let lit = Color(red: 0.27, green: 0.40, blue: 0.55)
+    static let succeeded = Color(red: 0.40, green: 0.62, blue: 0.47)
+    static let failed = Color(red: 0.72, green: 0.42, blue: 0.40)
+    static let track = Color(white: 0.24)
+    static let trackFill = Color(white: 0.82)
+    static let knob = Color(white: 0.95)
+}
+
+/// One Touch Bar key: a symbol on a dark rounded key. A VPN key lights while
+/// its VPN is on; any key flashes green or red when its result arrives.
+private struct TouchBarKey: View {
+    static let minimumWidth: CGFloat = 150
+    static let height: CGFloat = 96
+
+    let symbol: String
+    let label: String
+    var toggle: ToggleState.Phase?
+    var feedback: KeyFeedback?
+    var dimmed = false
+    var onFeedbackShown: () -> Void = {}
+    let action: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulsing = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(TouchBarPalette.symbol.opacity(dimmed || feedback == .working ? 0.45 : 1))
+                .frame(maxWidth: .infinity, minHeight: Self.height)
+                .overlay(alignment: .topTrailing) {
+                    if feedback == .working {
+                        ProgressView().controlSize(.small).padding(10)
+                    }
+                }
+                .background(fill, in: shape)
+                .overlay(shape.strokeBorder(flashColor ?? .clear, lineWidth: 2))
+                .contentShape(shape)
+        }
+        .buttonStyle(TouchBarKeyStyle())
+        .animation(.easeOut(duration: 0.2), value: feedback)
+        .animation(.easeOut(duration: 0.25), value: toggle)
+        .accessibilityLabel(label)
+        .accessibilityValue(accessibilityValue)
+        .task(id: feedback) {
+            // A result shows briefly, then the key returns to rest.
+            guard feedback == .succeeded || feedback == .failed else { return }
+            try? await Task.sleep(for: .milliseconds(feedback == .failed ? 1400 : 900))
+            if !Task.isCancelled { onFeedbackShown() }
+        }
+        .onChange(of: toggle) { _, phase in
+            pulsing = !reduceMotion && (phase == .turningOn || phase == .turningOff)
+        }
+    }
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
+
+    private var fill: Color {
+        if let flashColor { return flashColor.opacity(0.35) }
+        switch toggle {
+        case .on: return TouchBarPalette.lit
+        case .turningOn, .turningOff: return TouchBarPalette.lit.opacity(pulsing ? 0.55 : 0.35)
+        case .off, nil: return TouchBarPalette.key
+        }
+    }
+
+    private var flashColor: Color? {
+        switch feedback {
+        case .succeeded: TouchBarPalette.succeeded
+        case .failed: TouchBarPalette.failed
+        case .working, nil: nil
+        }
+    }
+
+    private var accessibilityValue: String {
+        switch toggle {
+        case .on: "Connected"
+        case .turningOn: "Connecting"
+        case .turningOff: "Disconnecting"
+        case .off: "Off"
+        case nil: ""
+        }
+    }
+}
+
+/// Keys darken a little under the finger, as on the Touch Bar.
+private struct TouchBarKeyStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .brightness(configuration.isPressed ? 0.08 : 0)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.snappy(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// The Touch Bar strip: mute, then the Mac's volume across the full width.
+/// Greyed out while the Mac's output has no volume it can set.
+private struct VolumeStrip: View {
+    @ObservedObject var model: iPadAppModel
+    /// Where the finger is, shown until the Mac confirms the new level.
+    @State private var localLevel: Float?
+    @State private var dragging = false
+
+    private var volume: VolumeState { model.shortcutsPanel.volume ?? .unavailable }
+    private var shownLevel: Float { localLevel ?? volume.level }
+
+    var body: some View {
+        HStack(spacing: 18) {
+            Button { model.setMacMuted(!volume.muted) } label: {
+                Image(systemName: volume.muted ? "speaker.slash.fill" : "speaker.fill")
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(TouchBarPalette.symbol)
+                    .frame(width: 88, height: 56)
+                    .background(TouchBarPalette.key, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(TouchBarKeyStyle())
+            .disabled(!volume.canMute)
+            .opacity(volume.canMute ? 1 : 0.35)
+            .accessibilityLabel(volume.muted ? "Unmute the Mac" : "Mute the Mac")
+
+            Image(systemName: "speaker.wave.1.fill")
+                .foregroundStyle(TouchBarPalette.symbol.opacity(0.6))
+                .accessibilityHidden(true)
+            track
+            Image(systemName: "speaker.wave.3.fill")
+                .foregroundStyle(TouchBarPalette.symbol.opacity(0.6))
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 84)
+        .background(TouchBarPalette.strip, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(TouchBarPalette.stripEdge))
+        .onChange(of: model.shortcutsPanel.volume) { _, _ in
+            // The Mac confirmed; show its level again unless a drag is under way.
+            if !dragging { localLevel = nil }
+        }
+    }
+
+    private var track: some View {
+        GeometryReader { geometry in
+            let width = max(geometry.size.width, 1)
+            let knob: CGFloat = 30
+            let x = CGFloat(volume.muted ? 0 : shownLevel) * (width - knob)
+            ZStack(alignment: .leading) {
+                Capsule().fill(TouchBarPalette.track).frame(height: 6)
+                Capsule().fill(TouchBarPalette.trackFill).frame(width: x + knob / 2, height: 6)
+                Circle().fill(TouchBarPalette.knob).frame(width: knob, height: knob).offset(x: x)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        dragging = true
+                        let level = Float(min(max((value.location.x - knob / 2) / (width - knob), 0), 1))
+                        localLevel = level
+                        model.volumeSliderMoved(to: level)
+                    }
+                    .onEnded { _ in
+                        dragging = false
+                        model.volumeSliderReleased()
+                    }
+            )
+        }
+        .frame(height: 56)
+        .disabled(!volume.adjustable)
+        .opacity(volume.adjustable ? 1 : 0.35)
+        .accessibilityElement()
+        .accessibilityLabel("Mac volume")
+        .accessibilityValue(volume.adjustable
+            ? "\(Int((shownLevel * 100).rounded())) percent\(volume.muted ? ", muted" : "")"
+            : "Not adjustable on this output")
+        .accessibilityAdjustableAction { direction in
+            guard volume.adjustable else { return }
+            // The Mac's own volume keys move in sixteenths.
+            let step: Float = direction == .increment ? 1 / 16 : -1 / 16
+            let level = min(max(shownLevel + step, 0), 1)
+            localLevel = level
+            model.volumeSliderMoved(to: level)
+            model.volumeSliderReleased()
+        }
+    }
+}
+
+/// Lists the Mac's apps as icons only, full screen, with a search field;
+/// tapping one opens it on the Mac and returns to the keys, where the Apps key
+/// flashes the result.
 private struct AppsPicker: View {
     @ObservedObject var model: iPadAppModel
     @Environment(\.dismiss) private var dismiss
@@ -122,67 +286,56 @@ private struct AppsPicker: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Open an App on Your Mac")
-                .navigationBarTitleDisplayMode(.large)
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search apps")
+                .background(TouchBarPalette.background.ignoresSafeArea())
+                .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { dismiss() }
+                        Button { dismiss() } label: { Image(systemName: "xmark") }
+                            .accessibilityLabel("Close")
                     }
                 }
         }
+        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder private var content: some View {
         switch model.shortcutsPanel.apps {
         case .idle, .loading:
-            ProgressView("Reading your Mac's apps…")
+            ProgressView()
                 .controlSize(.large)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .unavailable:
-            Text(ShortcutsPanelState.turnedOffMessage)
-                .font(.title3)
-                .multilineTextAlignment(.center)
                 .padding(32)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .accessibilityLabel("Reading your Mac's apps")
+        case .unavailable:
+            Image(systemName: "nosign")
+                .font(.system(size: 40))
+                .foregroundStyle(.secondary)
+                .padding(32)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .accessibilityLabel(ShortcutsPanelState.turnedOffMessage)
         case let .loaded(apps):
-            let shown = filtered(apps)
             ScrollView {
-                if shown.isEmpty {
-                    Text(query.isEmpty ? "Your Mac didn't list any apps." : "No app on your Mac matches \u{201C}\(query)\u{201D}.")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(32)
-                } else {
-                    // Columns grow to share the full width; nothing is boxed
-                    // into a narrow centre column.
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.iconSide + 52), spacing: 20)], spacing: 28) {
-                        ForEach(shown, id: \.bundleID) { app in
-                            Button {
-                                model.openApp(app)
-                                dismiss()
-                            } label: {
-                                VStack(spacing: 10) {
-                                    icon(for: app).frame(width: Self.iconSide, height: Self.iconSide)
-                                    Text(app.name)
-                                        .font(.body)
-                                        .lineLimit(2)
-                                        .multilineTextAlignment(.center)
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .padding(.vertical, 12)
-                                .padding(.horizontal, 6)
+                // Columns grow to share the full width; nothing is boxed into
+                // a narrow centre column.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.iconSide + 28), spacing: 20)], spacing: 24) {
+                    ForEach(filtered(apps), id: \.bundleID) { app in
+                        Button {
+                            model.openApp(app)
+                            dismiss()
+                        } label: {
+                            icon(for: app)
+                                .frame(width: Self.iconSide, height: Self.iconSide)
+                                .padding(10)
                                 .frame(maxWidth: .infinity)
                                 .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            }
-                            .buttonStyle(AppTileButtonStyle())
-                            .accessibilityLabel("Open \(app.name) on the Mac")
                         }
+                        .buttonStyle(AppTileButtonStyle())
+                        .accessibilityLabel("Open \(app.name) on the Mac")
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 20)
                 }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 20)
             }
             .scrollDismissesKeyboard(.immediately)
         }
@@ -194,18 +347,13 @@ private struct AppsPicker: View {
         return apps.filter { $0.name.localizedCaseInsensitiveContains(needle) }
     }
 
-    /// Icons arrive after the list, so the app's initial holds the place until then.
+    /// Icons arrive after the list, so a plain rounded square holds the place.
     @ViewBuilder private func icon(for app: AppListing) -> some View {
         if let data = model.shortcutsPanel.icons[app.bundleID], let image = UIImage(data: data) {
             Image(uiImage: image).resizable().interpolation(.high).accessibilityHidden(true)
         } else {
             RoundedRectangle(cornerRadius: Self.iconCorner, style: .continuous)
-                .fill(.quaternary)
-                .overlay {
-                    Text(app.name.prefix(1).uppercased())
-                        .font(.system(size: Self.iconSide * 0.42, weight: .medium, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
+                .fill(TouchBarPalette.key)
                 .accessibilityHidden(true)
         }
     }
@@ -217,7 +365,7 @@ private struct AppTileButtonStyle: ButtonStyle {
         configuration.label
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.08 : 0))
+                    .fill(Color.white.opacity(configuration.isPressed ? 0.08 : 0))
             )
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)

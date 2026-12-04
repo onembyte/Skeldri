@@ -45,6 +45,8 @@ final class iPadAppModel: ObservableObject {
     @Published var errorMessage: String?
     /// What the connected Mac announced it supports; features it lacks stay hidden.
     @Published private(set) var macCapabilities: Set<ProtocolCapability> = []
+    private var volumeThrottle = VolumeSendThrottle()
+    private var volumeFlush: Task<Void, Never>?
     /// The Shortcuts screen's lists and status line.
     @Published private(set) var shortcutsPanel = ShortcutsPanelState()
     /// Shortcuts is an iPad-only screen over Draw mode, not a mode the Mac knows.
@@ -245,14 +247,50 @@ final class iPadAppModel: ObservableObject {
 
     func runShortcut(_ button: ActionButton) {
         let requestID = UUID()
-        shortcutsPanel.apply(.sent(requestID: requestID, label: button.title))
+        shortcutsPanel.apply(.sent(requestID: requestID, key: .action(button.id), label: button.title))
         network.send(.runAction(id: button.id, requestID: requestID))
     }
 
     func openApp(_ app: AppListing) {
         let requestID = UUID()
-        shortcutsPanel.apply(.sent(requestID: requestID, label: app.name))
+        // The picker closes on a tap, so the Apps key flashes the result.
+        shortcutsPanel.apply(.sent(requestID: requestID, key: .apps, label: app.name))
         network.send(.openApp(bundleID: app.bundleID, requestID: requestID))
+    }
+
+    /// Ends a key's flash once the screen has shown it.
+    func feedbackShown(_ key: ShortcutKey) {
+        shortcutsPanel.apply(.feedbackShown(key))
+    }
+
+    /// Whether the Mac can take volume changes; older Macs cannot.
+    var macSupportsVolume: Bool { macCapabilities.contains(.volume) }
+
+    /// A slider move: sent at once or held, so a drag cannot flood the link.
+    func volumeSliderMoved(to level: Float) {
+        guard macSupportsVolume else { return }
+        if let due = volumeThrottle.offer(level, at: ProcessInfo.processInfo.systemUptime) {
+            network.send(.setVolume(level: due))
+        }
+        // A finger that stops moving still gets its last position sent.
+        volumeFlush?.cancel()
+        volumeFlush = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(60))
+            guard let self, !Task.isCancelled,
+                  let due = self.volumeThrottle.pendingDue(at: ProcessInfo.processInfo.systemUptime) else { return }
+            self.network.send(.setVolume(level: due))
+        }
+    }
+
+    /// The finger lifted: send where it stopped.
+    func volumeSliderReleased() {
+        volumeFlush?.cancel()
+        if let last = volumeThrottle.finish() { network.send(.setVolume(level: last)) }
+    }
+
+    func setMacMuted(_ muted: Bool) {
+        guard macSupportsVolume else { return }
+        network.send(.setMuted(muted))
     }
     func setInputMode(_ newMode: SkeldriInputMode) {
         guard newMode != inputMode else { return }
@@ -398,6 +436,8 @@ final class iPadAppModel: ObservableObject {
         case let .appsCatalog(apps): shortcutsPanel.apply(.receivedApps(apps))
         case let .appIcons(icons): shortcutsPanel.apply(.receivedIcons(icons))
         case let .actionResult(requestID, outcome): shortcutsPanel.apply(.result(requestID: requestID, outcome: outcome))
+        case let .toggleStates(states): shortcutsPanel.apply(.receivedToggleStates(states))
+        case let .volumeState(volume): shortcutsPanel.apply(.receivedVolume(volume))
         case let .incompatibleVersion(expected, minimumVersion):
             SkeldriLogger.network.error("Mac speaks protocol \(expected); this iPad speaks \(ProtocolVersion.current)")
             let compatibility = ProtocolCompatibility.evaluate(
