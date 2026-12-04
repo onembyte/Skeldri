@@ -263,6 +263,11 @@ final class iPadAppModel: ObservableObject {
         shortcutsPanel.apply(.feedbackShown(key))
     }
 
+    /// Stops a key looking busy when its result never arrived.
+    func feedbackTimedOut(_ key: ShortcutKey) {
+        shortcutsPanel.apply(.feedbackTimedOut(key))
+    }
+
     /// Whether the Mac can take volume changes; older Macs cannot.
     var macSupportsVolume: Bool { macCapabilities.contains(.volume) }
 

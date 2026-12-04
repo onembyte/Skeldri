@@ -68,6 +68,8 @@ struct ShortcutsPanelState: Equatable, Sendable {
         case result(requestID: UUID, outcome: ActionOutcome)
         /// Let the view finish a terminal flash without clearing active work.
         case feedbackShown(ShortcutKey)
+        /// End a wait whose result never came; a result that comes later still flashes.
+        case feedbackTimedOut(ShortcutKey)
         /// Replace switch readings so removed VPN keys cannot stay lit.
         case receivedToggleStates([ToggleState])
         /// Follow the authoritative output reading pushed by the Mac.
@@ -76,6 +78,12 @@ struct ShortcutsPanelState: Equatable, Sendable {
     }
 
     static let turnedOffMessage = "Turn on “Allow Shortcuts from iPad” in Skeldri on your Mac."
+
+    /// How long a key shows its result (Franco, 2026-12-04: "3 seconds only").
+    static let resultDisplaySeconds: Double = 3
+    /// How long a key waits for a result before it stops looking busy; longer
+    /// than the Mac's 30-second VPN timeout, so a slow VPN still reports.
+    static let workingTimeoutSeconds: Double = 35
 
     private(set) var buttons: Phase<[ActionButton]> = .idle
     private(set) var apps: Phase<[AppListing]> = .idle
@@ -157,6 +165,10 @@ struct ShortcutsPanelState: Equatable, Sendable {
             }
         case let .feedbackShown(key):
             if feedback[key] == .succeeded || feedback[key] == .failed {
+                feedback.removeValue(forKey: key)
+            }
+        case let .feedbackTimedOut(key):
+            if feedback[key] == .working {
                 feedback.removeValue(forKey: key)
             }
         case let .receivedToggleStates(states):

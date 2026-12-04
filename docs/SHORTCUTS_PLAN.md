@@ -229,4 +229,7 @@ Ad-hoc signed test apps with Skeldri's three entitlements (`app-sandbox`,
       simulator): check it in the first TestFlight build.
 - [x] Docs: `PROTOCOL.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, the
       privacy policy, the in-app notice, the review notes (`d3e7c8a`).
-- [ ] TestFlight 1.1 (4) [F says go before upload].
+- [x] A key's result shows for 3 seconds only (Franco, 2026-12-04, after
+      1.1 (3)'s "Dictation: Done" stayed on screen); a key whose result never
+      arrives stops looking busy after 35 seconds.
+- [ ] TestFlight 1.1 (4): Franco said go on 2026-12-04.

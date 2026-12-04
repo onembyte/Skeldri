@@ -53,7 +53,8 @@ struct ShortcutsScreen: View {
                           spacing: 14) {
                     TouchBarKey(symbol: "square.grid.3x3.fill", label: "Apps",
                                 feedback: model.shortcutsPanel.feedback[.apps],
-                                onFeedbackShown: { model.feedbackShown(.apps) }) {
+                                onFeedbackShown: { model.feedbackShown(.apps) },
+                                onFeedbackTimedOut: { model.feedbackTimedOut(.apps) }) {
                         model.requestApps()
                         showingApps = true
                     }
@@ -61,7 +62,8 @@ struct ShortcutsScreen: View {
                         TouchBarKey(symbol: Self.displayableSymbol(button.symbol), label: button.title,
                                     toggle: model.shortcutsPanel.toggles[button.id],
                                     feedback: model.shortcutsPanel.feedback[.action(button.id)],
-                                    onFeedbackShown: { model.feedbackShown(.action(button.id)) }) {
+                                    onFeedbackShown: { model.feedbackShown(.action(button.id)) },
+                                    onFeedbackTimedOut: { model.feedbackTimedOut(.action(button.id)) }) {
                             model.runShortcut(button)
                         }
                     }
@@ -107,6 +109,7 @@ private struct TouchBarKey: View {
     var feedback: KeyFeedback?
     var dimmed = false
     var onFeedbackShown: () -> Void = {}
+    var onFeedbackTimedOut: () -> Void = {}
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -133,10 +136,18 @@ private struct TouchBarKey: View {
         .accessibilityLabel(label)
         .accessibilityValue(accessibilityValue)
         .task(id: feedback) {
-            // A result shows briefly, then the key returns to rest.
-            guard feedback == .succeeded || feedback == .failed else { return }
-            try? await Task.sleep(for: .milliseconds(feedback == .failed ? 1400 : 900))
-            if !Task.isCancelled { onFeedbackShown() }
+            // A result shows for 3 seconds, then the key returns to rest; a key
+            // still waiting gives up after the longest a Mac action may take.
+            switch feedback {
+            case .succeeded, .failed:
+                try? await Task.sleep(for: .seconds(ShortcutsPanelState.resultDisplaySeconds))
+                if !Task.isCancelled { onFeedbackShown() }
+            case .working:
+                try? await Task.sleep(for: .seconds(ShortcutsPanelState.workingTimeoutSeconds))
+                if !Task.isCancelled { onFeedbackTimedOut() }
+            case nil:
+                return
+            }
         }
         .onChange(of: toggle) { _, phase in
             pulsing = !reduceMotion && (phase == .turningOn || phase == .turningOff)
