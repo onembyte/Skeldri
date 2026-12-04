@@ -31,7 +31,9 @@ The **Allow older iPads** setting on the Mac is off by default. When you turn it
 **Allow Shortcuts from iPad** on the Mac is off by default. When you turn it on, an approved iPad can show buttons you created on the Mac and the apps in the Mac's Applications folders:
 
 - the Mac sends the iPad each button's name and symbol, and each app's name, identifier and a small icon;
-- the iPad sends which button or app you tapped, and the Mac sends back whether it worked.
+- the iPad sends which button or app you tapped, and the Mac sends back whether it worked;
+- for each VPN key you add, the Mac sends whether that VPN is connected; the VPN's settings stay on the Mac;
+- the Mac sends its output volume and whether it is muted, and the iPad sends the volume or mute you set. No sound travels between the devices.
 
 The names of your shortcuts never leave the Mac. The Mac runs them through Apple's Shortcuts app, which may ask for its own permissions the first time a shortcut does something new. The iPad can only run buttons you added and open apps from the list the Mac sent; it cannot name anything else.
 

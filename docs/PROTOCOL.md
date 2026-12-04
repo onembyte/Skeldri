@@ -15,7 +15,7 @@ Before version 8 both ends required an identical version and dropped the connect
 - `hello` gains two optional fields: `minimumVersion`, the oldest peer version the sender still works with, and `capabilities`, the optional features it supports. A hello without them comes from a build before version 8 and is read as "exactly my version, no capabilities".
 - Each end runs `ProtocolCompatibility.evaluate`: a peer below the local minimum must update; if the local version is below the peer's minimum, this device must update; otherwise both speak the older of the two versions. The rule is the same on both ends, so they always agree.
 - On a mismatch the Mac answers `incompatibleVersion(expected:minimumVersion:)` with its own version and minimum and closes the connection once the iPad has read it (see below). The iPad runs the same rule and tells the person which device to update.
-- After accepting a control hello the Mac sends `serverHello(version:minimumVersion:capabilities:)` before `authorizationRequired`, so the iPad knows what this Mac supports. Capabilities are open strings (`draw`, `trackpad`, `read`, `shortcuts` today); an unknown capability decodes without error.
+- After accepting a control hello the Mac sends `serverHello(version:minimumVersion:capabilities:)` before `authorizationRequired`, so the iPad knows what this Mac supports. Capabilities are open strings (`draw`, `trackpad`, `read`, `shortcuts`, `volume` today); an unknown capability decodes without error.
 - A well-formed control message whose name this build does not know is logged and ignored instead of closing the connection (`ControlPacketDecoding`). A known message with fields that do not decode, a payload that is not a one-key JSON object, or a name longer than 64 characters is still malformed, and the Mac closes the connection. Packet types outside `1`–`3` are still rejected at the framing level.
 - The Bonjour TXT record adds `min`, the Mac's minimum, next to `protocol`, so an iPad can tell before connecting whether a Mac is too old.
 
@@ -44,6 +44,36 @@ reports older than five minutes are dropped whenever a new run starts. These
 are local app-to-app links; neither shortcut names nor callback tokens add fields
 to the LAN protocol. The URL scheme is registered, but callback delivery to the
 runner and application/session wiring remain pending.
+
+## Volume and VPN keys (version 10)
+
+Version `10` adds the `volume` capability and four messages; the minimum stays
+`8`. Older peers ignore the new message names (`ControlPacketDecoding.unknown`),
+and a 1.1 (3) iPad shows a VPN key as a plain button that still works.
+
+- The Mac answers `requestShortcuts` (when on) with `shortcutsCatalog`, then
+  `toggleStates([ToggleState])`, one per VPN key in list order (an empty array
+  when there are none), then `volumeState(VolumeState)`.
+- `VolumeState` is `{adjustable, level, muted, canMute}`; `level` is 0...1 and
+  decoding rejects anything else. `adjustable == false` means the Mac's output has
+  no volume it can set (for example a Scarlett Solo USB interface).
+- `ToggleState` is `{actionID, phase}` with phase `off`, `turningOn`, `on` or
+  `turningOff`; an unknown phase decodes as `off`.
+- The iPad sends `setVolume(level:)` and `setMuted(_:)`, only when the Mac
+  announced `volume`, at most one level per 50 ms while a finger drags, and the
+  final level on release. The Mac clamps the level, ignores both from an
+  unapproved session, answers `shortcutsUnavailable(.turnedOff)` when the section
+  is off, and never replies otherwise: its own change notification pushes
+  `volumeState`. Read mode refuses both, like `runAction`.
+- A VPN key is pressed with `runAction`, like any key. The Mac connects the VPN
+  when it is off and disconnects it when it is on or connecting; a VPN that is
+  still disconnecting or no longer exists fails with a short reason. A connect
+  that falls back to disconnected (the VPN stopped itself) fails; a command with
+  no final state after 30 seconds fails.
+- After the iPad asked, the Mac pushes `volumeState` and `toggleStates` when they
+  change on the Mac, and the whole answer again when the owner edits the list or
+  turns the section on; turning it off sends `shortcutsUnavailable(.turnedOff)`.
+  A new session receives nothing until it asks.
 
 ## Ending a connection with a reason
 

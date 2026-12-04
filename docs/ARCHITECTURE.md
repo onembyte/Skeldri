@@ -16,6 +16,19 @@ icon rendering. It reads settings for every request, retains only the latest
 offers for its session, sends app names before bounded icon batches, and forwards
 each correlated outcome. Resetting it clears both catalogs' offered identifiers.
 
+Phase 2 (protocol 10) adds two more ports, `OutputVolumeControlling` and
+`VPNControlling`, and a `kind` on `MacAction`: a shortcut by name, or a VPN by
+SystemConfiguration service ID (saved 1.1 (3) lists, without a kind, still read as
+shortcuts). The handler answers a request with the keys, the VPN keys' states and
+the volume, toggles a VPN key through `VPNStatus.command`, and pushes changes
+the Mac app reports (`volumeDidChange`, `vpnStatusDidChange`, `settingsDidChange`)
+only to a session that asked. The iPad's `ShortcutsPanelState` replaces the
+status line with per-key feedback (`ShortcutKey` to `KeyFeedback`) and a VoiceOver
+announcement, and `VolumeSendThrottle` paces slider moves. `CoreAudioOutputVolume`
+follows the default output's virtual main volume and mute with CoreAudio
+listeners; `SystemConfigurationVPN` lists VPN services, watches their state with
+`SCNetworkConnection` callbacks, and judges a connect by the states that follow.
+
 `macOS/Shortcuts` implements the four ports on the main actor without changing
 the composition root yet. `ShortcutsURLRunner` matches x-callback results to
 pending UUIDs and prunes abandoned reports after five minutes when another run

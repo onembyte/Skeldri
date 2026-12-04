@@ -53,4 +53,14 @@ As of 2026-12-02, 185 tests pass and both apps build without warnings. Still
 open: K4 (Franco's VPN shortcuts), the first device run, and callback delivery
 in a live sandboxed app.
 
+Phase 2 (2026-12-04) makes the section a Touch Bar: no text on the iPad's
+Shortcuts screen or apps picker, keys that flash their result, a volume strip
+along the bottom, and VPN keys built into Skeldri that light while connected.
+Protocol 10 adds the `volume` capability and four messages; the Mac sets its
+output volume with CoreAudio and switches VPNs with SystemConfiguration, both
+measured in the sandbox (spikes V1, N1, N2 in `docs/SHORTCUTS_PLAN.md`). The
+Scarlett Solo USB output has no volume the Mac can set, so the slider greys out
+on it. Twingate stopped itself after a start from outside its own app; whether it
+accepts one while its app runs is check N2b.
+
 For free Apple accounts, `scripts/install-personal.sh` produces optimized Release builds, packages the Mac app, and refreshes the physical iPad installation. Its project-local Team/device configuration is ignored by Git. Apple still limits Personal Team provisioning to 7 days, so permanent native iPad distribution remains dependent on paid-program signing.
