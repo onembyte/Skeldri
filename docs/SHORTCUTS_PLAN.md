@@ -232,4 +232,7 @@ Ad-hoc signed test apps with Skeldri's three entitlements (`app-sandbox`,
 - [x] A key's result shows for 3 seconds only (Franco, 2026-12-04, after
       1.1 (3)'s "Dictation: Done" stayed on screen); a key whose result never
       arrives stops looking busy after 35 seconds.
-- [ ] TestFlight 1.1 (4): Franco said go on 2026-12-04.
+- [x] TestFlight 1.1 (4): Franco said go on 2026-12-04; both apps uploaded
+      at 12:41 (241 tests, distribution-signed, entitlements unchanged).
+- [ ] Franco checks 1.1 (4) on his iPad and Mac: the Touch Bar screen, the
+      3-second flashes, the volume strip (greyed on the Scarlett), VPN keys.
