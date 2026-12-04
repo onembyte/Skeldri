@@ -36,6 +36,7 @@
 		1C9E0ED3B5A82CF46EB4FD69 /* LegacyCompatibilityPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AFF26E3770B8E2A5AFA1BE0 /* LegacyCompatibilityPolicyTests.swift */; };
 		1CD199007DB8C7BE6346C6A5 /* SkeldriLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29916ED673328B380123775B /* SkeldriLogger.swift */; };
 		1D6C1D9518AC055D0A55CDE7 /* AfiControlProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C884B3C6027E83B4D10B575 /* AfiControlProtocol.swift */; };
+		20521D92EB7B30752431D9F6 /* TouchBarControlsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6261A3E91C1154C162BC55CD /* TouchBarControlsTests.swift */; };
 		209E9AFD963BDD5642DD070B /* ShortcutsRequestHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791EEB42CD328E7856B6BD0C /* ShortcutsRequestHandler.swift */; };
 		20B30AB8705894AC32A33167 /* SessionAuthorizationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD9DDA13BEAC899665ADE9C4 /* SessionAuthorizationPolicy.swift */; };
 		2146B427A091E9A7026E51F5 /* PacketFramer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46ED91F9E70F5EEEC277275A /* PacketFramer.swift */; };
@@ -296,6 +297,7 @@
 		5843A62BDCB281B206DE66E1 /* SkeldriInputMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeldriInputMode.swift; sourceTree = "<group>"; };
 		58CF51D5AEEF03156B4CFA68 /* ConnectionLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionLifecycle.swift; sourceTree = "<group>"; };
 		5B9F2B9997C1490A872208CC /* CoordinateMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateMapper.swift; sourceTree = "<group>"; };
+		6261A3E91C1154C162BC55CD /* TouchBarControlsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchBarControlsTests.swift; sourceTree = "<group>"; };
 		66806B4D546B29C6798B412F /* ProtocolCapability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolCapability.swift; sourceTree = "<group>"; };
 		697A9C826C45C47BB193C597 /* LectureSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LectureSource.swift; sourceTree = "<group>"; };
 		6AAE396F4BD982194E894F00 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -410,6 +412,7 @@
 				B98ED7A1D60B19B6CAF6922D /* ShortcutsRequestHandlerTests.swift */,
 				96C5A6087A955FD72A9CF8B9 /* SkeldriTransportTests.swift */,
 				EDCF77BC85F6A184B4B7EF0C /* StrokeHitTestingTests.swift */,
+				6261A3E91C1154C162BC55CD /* TouchBarControlsTests.swift */,
 				18B3AD795B95042A4A3AFF9A /* TrackpadCursorTrackerTests.swift */,
 				167F03E854CBCB3094A9A532 /* TrackpadEventTests.swift */,
 				4F9750797A4B0811E0484C8F /* TrackpadMotionTests.swift */,
@@ -1042,6 +1045,7 @@
 				CE0DF0201B3EAFDA2E14CADA /* StrokeHitTestingTests.swift in Sources */,
 				E9C900BC1CA4B495B9FA55AA /* StrokePoint.swift in Sources */,
 				EE28562D5454F9AB0648A6F2 /* StrokeStyle.swift in Sources */,
+				20521D92EB7B30752431D9F6 /* TouchBarControlsTests.swift in Sources */,
 				9EFEAA1D1D0E177269240C59 /* TrackpadCursorTrackerTests.swift in Sources */,
 				F594359B9E0D67EDE30A8974 /* TrackpadEvent.swift in Sources */,
 				A05E4528FABAD630BA22B551 /* TrackpadEventTests.swift in Sources */,
