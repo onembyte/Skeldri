@@ -96,6 +96,37 @@ struct ShortcutsPanelStateTests {
         #expect(state.feedback[.apps] == .working)
     }
 
+    /// Franco, 2026-12-04: a result shows for 3 seconds only; 1.1 (3)'s
+    /// "Dictation: Done" stayed on screen until the section closed.
+    @Test func aResultShowsForThreeSeconds() {
+        #expect(ShortcutsPanelState.resultDisplaySeconds == 3)
+    }
+
+    /// A key whose result never arrives (a lost callback, a Mac that went
+    /// quiet) must not stay busy forever. The wait outlasts the Mac's own 30
+    /// second VPN timeout, so a slow VPN still reports its real result.
+    @Test func aKeyStopsWaitingWhenNoResultArrives() {
+        #expect(ShortcutsPanelState.workingTimeoutSeconds > 30)
+        var state = ShortcutsPanelState()
+        let request = UUID()
+        state.apply(.sent(requestID: request, key: .apps, label: "Dictation"))
+        state.apply(.feedbackTimedOut(.apps))
+        #expect(state.feedback[.apps] == nil)
+        // A result that turns up later still flashes.
+        state.apply(.result(requestID: request, outcome: .succeeded))
+        #expect(state.feedback[.apps] == .succeeded)
+    }
+
+    /// Timing out only ends a wait; it never cuts a result's flash short.
+    @Test func aTimeoutLeavesAResultAlone() {
+        var state = ShortcutsPanelState()
+        let request = UUID()
+        state.apply(.sent(requestID: request, key: .apps, label: "Dictation"))
+        state.apply(.result(requestID: request, outcome: .failed(message: "No")))
+        state.apply(.feedbackTimedOut(.apps))
+        #expect(state.feedback[.apps] == .failed)
+    }
+
     /// A late or forged result for a request this iPad never made changes nothing.
     @Test func ignoresResultsForUnknownRequests() {
         var state = ShortcutsPanelState()
